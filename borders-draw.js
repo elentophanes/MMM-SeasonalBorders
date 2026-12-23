@@ -888,8 +888,8 @@ function createBorder(name, still, W, H, options = {}) {
 
 	/* ---------- Cherry blossom: branches grow from the corners, then the flowers open and lose petals ----------
 	   mode "once": blooms once and stays. "regrow": all petals fall and it grows again every regrowMinutes. "cycle": all the time. */
-	function makeBlossom({ mode = "regrow", growTime = 50, regrowMinutes = 60, demo = null } = {}) {
-		const FALL = demo?.thaw ?? 12;		// seconds for all the petals to fall
+	function makeBlossom({ mode = "regrow", growTime = 50, regrowMinutes = 20, demo = null } = {}) {
+		const FALL = demo?.thaw ?? 30;		// seconds for all the petals to fall
 		const HOLD = demo?.hold ?? (mode === "cycle" ? 30 : regrowMinutes * 60);
 		const OPEN = Math.min(1.6, growTime * .15);		// seconds for one flower to open
 		const lc = still, edge = (x, y) => Math.min(x, y, W - x, H - y);
@@ -1026,8 +1026,12 @@ function createBorder(name, still, W, H, options = {}) {
 				if (k >= 1) { go("wait"); lc.clearRect(0, 0, W, H); return; }
 				for (const f of flowers) if (!f.gone && f.drop <= k) { remove(f); loose.push(letGo(f, t)); }
 				loose = loose.filter(p => p.until > t);
+				// At the end the branches fade out, together with the petals that are still in the air
+				const fade = clamp((1 - k) / .15, 0, 1), base = c.globalAlpha;
+				c.globalAlpha = base * fade;
 				for (const p of loose) petal(c, p, t);
-				lc.canvas.style.opacity = clamp((1 - k) / .15, 0, 1);
+				c.globalAlpha = base;
+				lc.canvas.style.opacity = fade;
 			}
 			// Now and then a petal, from any flower that is open
 			for (const [i, p] of petals.entries()) {

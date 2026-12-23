@@ -64,7 +64,7 @@ Module.register("MMM-SeasonalBorders", {
 
 		this.frost = this.growSettings("frost", ["once", "regrow", "temperature", "cycle"]);
 		this.spiderweb = this.growSettings("spiderweb", ["once", "regrow", "cycle"]);
-		this.blossom = this.growSettings("blossom", ["once", "regrow", "cycle"]);
+		this.blossom = this.growSettings("blossom", ["once", "regrow", "cycle"], 20);
 
 		setInterval(() => this.refresh(), 60 * 1000);
 		this.startDemo(this.config.demo);
@@ -75,15 +75,15 @@ Module.register("MMM-SeasonalBorders", {
 	},
 
 	// The settings of a border that grows, with mistakes replaced by the defaults
-	growSettings (name, modes) {
-		const settings = { mode: "regrow", growTime: 50, regrowMinutes: 60, ...this.config[name] };
+	growSettings (name, modes, regrowMinutes = 60) {
+		const settings = { mode: "regrow", growTime: 50, regrowMinutes, ...this.config[name] };
 		if (!modes.includes(settings.mode)) {
 			Log.error(`[MMM-SeasonalBorders] Unknown ${name} mode "${settings.mode}". Use one of: ${modes.join(", ")}.`);
 			settings.mode = "regrow";
 		}
-		// "|| 50": also when it isn't a number
+		// "||": also when it isn't a number
 		settings.growTime = Math.max(5, Number(settings.growTime) || 50);
-		settings.regrowMinutes = Math.max(1, Number(settings.regrowMinutes) || 60);
+		settings.regrowMinutes = Math.max(1, Number(settings.regrowMinutes) || regrowMinutes);
 		return settings;
 	},
 

@@ -6,7 +6,7 @@ cobwebs, aurora and more.
 
 ![The borders in motion, one after the other](demo.gif)
 
-The frost, the spiderwebs and the blossom are sped up here: on the mirror they grow in 50 seconds and stay for an hour. All sixteen borders side by side:
+The frost, the spiderwebs and the blossom are sped up here: on the mirror they grow in 50 seconds, and stay for an hour (the blossom for 20 minutes). All sixteen borders side by side:
 
 ![All sixteen borders: xmas, lights, garland, candles, newyear, frost, valentine, blossom, midsummer, fireflies, autumn, spiderweb, halloween, railway, aurora and weather](screenshot.png)
 
@@ -148,11 +148,11 @@ Spiders spin webs all around the mirror, thread by thread. The settings work as 
 ## Cherry blossom
 
 ```js
-blossom: { mode: "regrow", growTime: 50, regrowMinutes: 60 },
+blossom: { mode: "regrow", growTime: 50, regrowMinutes: 20 },
 ```
 
 Branches grow from the corners, and their flowers open and lose a petal now and then. The modes are the same as for the
-spiderwebs. At the end all the petals fall, and then it grows again in a new pattern.
+spiderwebs. After 20 minutes all the petals fall, which takes 30 seconds, and then it grows again in a new pattern.
 
 ## Demo: see all the borders on the mirror
 

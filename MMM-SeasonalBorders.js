@@ -1,0 +1,252 @@
+/* global BordersCalendar, createBorder */
+/* MMM-SeasonalBorders: a drawn border around the mirror that changes with the season. */
+
+Module.register("MMM-SeasonalBorders", {
+	defaults: {
+		calendar: "auto",	// "northern", "southern" or "swedish". "auto" = northern or southern, from lat
+		schedule: null,	// your own calendar, see the README. It replaces the one above
+		trainDays: [],	// days with the train and presents: "MM-DD", or a MMM-ModuleScheduler schedule
+		lat: null,	// where the mirror is, to know when it is dark
+		lon: null,
+		frost: {},	// how the frost behaves: mode, growTime and regrowMinutes, see the README
+		border: null,	// always show this border, e.g. "frost". For testing
+		demo: 0,	// seconds per border: shows them all in turn, with their names. 0 = off
+		testDate: null,	// pretend it is this moment, e.g. "2027-06-25" or "2027-04-10T22:30"
+		brightness: 0.8,	// 0 to 1
+		renderScale: 0.75,	// 0.25 to 1, for the moving parts. Lower is lighter but softer
+		maxFps: 30,	// only the train uses more than 24
+		fadeTime: 1500	// ms, when one border replaces another
+	},
+
+	getScripts () {
+		return [this.file("borders-calendar.js"), this.file("borders-draw.js")];
+	},
+
+	getStyles () {
+		return [this.file("MMM-SeasonalBorders.css")];
+	},
+
+	start () {
+		this.shown = null;	// the border on screen now
+		this.override = null;	// set by a notification
+		this.temperature = null;
+		this.paused = false;
+		this.clock = 0;	// seconds of animation
+
+		const { schedule, trainDays, lat, lon, border } = this.config;
+		let name = BordersCalendar.calendarName(this.config.calendar, lat);
+		if (!Object.hasOwn(BordersCalendar.calendars, name)) {
+			Log.error(`[MMM-SeasonalBorders] Unknown calendar "${name}". Use auto, ${Object.keys(BordersCalendar.calendars).join(", ")}.`);
+			name = BordersCalendar.calendarName("auto", lat);
+		}
+		const hasPlace = Number.isFinite(lat) && Number.isFinite(lon);
+		this.calendar = { lat, lon };
+		this.calendar.schedule = (schedule ?? BordersCalendar.calendars[name]).filter((entry) => {
+			if (!schedule && entry.dark && !hasPlace) {
+				Log.info("[MMM-SeasonalBorders] No aurora, because lat and lon are not set.");
+				return false;
+			}
+			const problem = BordersCalendar.problem(entry, hasPlace);
+			if (problem) Log.error(`[MMM-SeasonalBorders] Skipped a line of the schedule: ${problem}.`);
+			return !problem;
+		});
+		// The dates can be private (birthdays), so they are not written to the log
+		this.calendar.trainDays = trainDays.map((text) => BordersCalendar.parseTrainDay(text)).filter((day, i) => {
+			if (!day) Log.error(`[MMM-SeasonalBorders] Can't read a day and month in trainDays, number ${i + 1}.`);
+			return day;
+		});
+		if (border && !this.isBorder(border)) {
+			Log.error(`[MMM-SeasonalBorders] Unknown border "${border}". Use one of: ${BordersCalendar.names.join(", ")}.`);
+			this.config.border = null;
+		}
+
+		this.frost = { mode: "regrow", growTime: 50, regrowMinutes: 60, ...this.config.frost };
+		if (!["once", "regrow", "temperature", "cycle"].includes(this.frost.mode)) {
+			Log.error(`[MMM-SeasonalBorders] Unknown frost mode "${this.frost.mode}". Use once, regrow, temperature or cycle.`);
+			this.frost.mode = "regrow";
+		}
+		// "|| 50": also when it isn't a number
+		this.frost.growTime = Math.max(5, Number(this.frost.growTime) || 50);
+		this.frost.regrowMinutes = Math.max(1, Number(this.frost.regrowMinutes) || 60);
+
+		setInterval(() => this.refresh(), 60 * 1000);
+		this.startDemo(this.config.demo);
+		window.addEventListener("resize", () => {
+			clearTimeout(this.resizeTimer);
+			this.resizeTimer = setTimeout(() => this.build(), 300);
+		});
+	},
+
+	isBorder (name) {
+		return name === "none" || BordersCalendar.names.includes(name);
+	},
+
+	notificationReceived (notification, payload) {
+		if (notification === "WEATHER_UPDATED") {
+			// The hourly and forecast entries send this too, without current weather
+			const value = payload?.currentWeather?.temperature;
+			if (Number.isFinite(value)) this.temperature = config.units === "imperial" ? (value - 32) * 5 / 9 : value;
+		} else if (notification === "SEASONAL_BORDER_SET") {
+			if (!this.isBorder(payload?.border)) {
+				Log.warn(`[MMM-SeasonalBorders] SEASONAL_BORDER_SET with an unknown border: ${payload?.border}`);
+				return;
+			}
+			this.override = { border: payload.border, presents: payload.presents };
+			clearTimeout(this.overrideTimer);
+			if (payload.minutes > 0) this.overrideTimer = setTimeout(() => this.clearOverride(), payload.minutes * 60 * 1000);
+			this.refresh();
+		} else if (notification === "SEASONAL_BORDER_RESET") {
+			this.startDemo(0);
+			this.clearOverride();
+		} else if (notification === "SEASONAL_BORDER_DEMO") {
+			this.startDemo(payload?.seconds ?? 30);
+			this.clearOverride();
+		}
+	},
+
+	// Show every border in turn. 0 stops it
+	startDemo (seconds) {
+		clearInterval(this.demoTimer);
+		this.demo = null;
+		if (!(seconds > 0)) return;
+		seconds = Math.max(5, seconds);	// at least 5 seconds, to leave time for the fading
+		this.demo = { list: BordersCalendar.demoList(), index: 0, seconds };
+		this.demoTimer = setInterval(() => {
+			this.demo.index = (this.demo.index + 1) % this.demo.list.length;
+			this.refresh();
+		}, seconds * 1000);
+	},
+
+	clearOverride () {
+		clearTimeout(this.overrideTimer);
+		this.override = null;
+		this.refresh();
+	},
+
+	now () {
+		const { testDate } = this.config;
+		if (!testDate) return new Date();
+		return new Date(testDate.includes("T") ? testDate : `${testDate}T12:00`);	// without a time, JavaScript assumes UTC
+	},
+
+	getDom () {
+		// Built once and kept. The borders change inside it, without updateDom()
+		if (!this.wrapper) {
+			this.wrapper = document.createElement("div");
+			this.wrapper.className = "seasonal-borders";
+			this.wrapper.style.transition = `opacity ${this.config.fadeTime}ms`;
+			this.still = document.createElement("canvas");	// painted once
+			this.moving = document.createElement("canvas");	// painted again for every frame
+			this.label = document.createElement("div");	// the name, only in the demo
+			this.label.className = "seasonal-borders-label";
+			this.wrapper.append(this.still, this.moving, this.label);
+			setTimeout(() => this.refresh(), 0);	// after MagicMirror has put it on the page
+		}
+		return this.wrapper;
+	},
+
+	// Look at the calendar, and change the border if needed
+	refresh () {
+		if (!this.wrapper) return;
+		const wanted = BordersCalendar.pick(this.now(), this.calendar);
+		if (this.config.border) wanted.border = this.config.border;
+		if (this.demo) Object.assign(wanted, this.demo.list[this.demo.index]);
+		if (this.override) {
+			wanted.border = this.override.border;
+			wanted.presents = this.override.presents ?? wanted.presents;
+		}
+		// Presents only make a difference to the train
+		if (this.shown?.border === wanted.border && (wanted.border !== "railway" || this.shown.presents === wanted.presents)) {
+			this.showLabel();	// the demo may have started or stopped on this same border
+			return;
+		}
+		const wasEmpty = !this.shown || this.shown.border === "none";
+		this.shown = wanted;
+		Log.info(`[MMM-SeasonalBorders] Border: ${wanted.border}`);
+		this.wrapper.style.opacity = 0;
+		clearTimeout(this.fadeTimer);
+		this.fadeTimer = setTimeout(() => this.build(), wasEmpty ? 50 : this.config.fadeTime);
+	},
+
+	// In the demo: number and name, such as "3/13 railway". Otherwise empty, and then the CSS hides it
+	showLabel () {
+		const { border, presents } = this.shown;
+		this.label.textContent = this.demo && !this.override
+			? `${this.demo.index + 1}/${this.demo.list.length} ${border}${border === "railway" && presents ? " with presents" : ""}`
+			: "";
+	},
+
+	build () {
+		this.stop();
+		this.painter = null;
+		if (!this.shown) return;
+		this.showLabel();
+		const width = window.innerWidth;
+		const height = window.innerHeight;
+		const scale = Math.min(1, Math.max(0.25, this.config.renderScale));
+		const isEmpty = this.shown.border === "none";
+		// Setting the size also clears a canvas. 0 frees its memory
+		this.still.width = isEmpty ? 0 : width;
+		this.still.height = isEmpty ? 0 : height;
+		this.moving.width = isEmpty ? 0 : Math.round(width * scale);
+		this.moving.height = isEmpty ? 0 : Math.round(height * scale);
+		this.still.style.opacity = 1;
+		if (isEmpty) return;
+
+		this.context = this.moving.getContext("2d");
+		this.context.scale(scale, scale);	// from here on everything is in screen pixels
+		this.size = { width, height };
+		const frost = { ...this.frost };
+		if (this.demo && !this.override) {
+			// Grow, hold and melt must all fit in one turn. 3 seconds go to the fading and to working out the pattern
+			const time = Math.max(2, this.demo.seconds - 3);
+			frost.growTime = Math.min(frost.growTime, time * 0.5);
+			frost.demo = { hold: time * 0.15, thaw: Math.min(10, time * 0.35) };
+		}
+		this.painter = createBorder(this.shown.border, this.still.getContext("2d"), width, height, { frost });
+		this.wrapper.style.opacity = this.config.brightness;
+		this.play();
+	},
+
+	play () {
+		if (this.running || this.paused || !this.painter) return;
+		this.running = true;
+		this.last = performance.now();
+		this.nextFrame();
+	},
+
+	stop () {
+		this.running = false;
+		clearTimeout(this.frameTimer);
+		cancelAnimationFrame(this.frameRequest);
+	},
+
+	// Wait for the time of one frame, then for the screen. No work is done in between
+	nextFrame () {
+		if (!this.running) return;
+		this.frameRequest = requestAnimationFrame((now) => {
+			this.clock += Math.min(Math.max(now - this.last, 0) / 1000, 0.5);
+			this.last = now;
+			const { width, height } = this.size;
+			const band = 110;	// nothing is drawn further from the edge, so only this part needs clearing
+			this.context.clearRect(0, 0, width, band);
+			this.context.clearRect(0, height - band, width, band);
+			this.context.clearRect(0, band, band, height - 2 * band);
+			this.context.clearRect(width - band, band, band, height - 2 * band);
+			this.painter.draw(this.context, this.clock, { temperature: this.temperature, presents: this.shown.presents });
+			const fps = Math.max(1, Math.min(this.painter.fps, this.config.maxFps));
+			this.frameTimer = setTimeout(() => this.nextFrame(), 1000 / fps - 8);	// 8 ms: about the average wait for the screen
+		});
+	},
+
+	// MagicMirror calls these when the module is hidden and shown
+	suspend () {
+		this.paused = true;
+		this.stop();
+	},
+
+	resume () {
+		this.paused = false;
+		this.play();
+	}
+});

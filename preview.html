@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<!-- Runs the real module without a mirror: just open this file in a browser. Settings can go in the address:
+     preview.html?border=frost  or  ?testDate=2027-06-25  or  ?testDate=2027-04-10T23:00
+     Frost: ?border=frost&mode=temperature&growTime=10  or  ?border=frost&mode=regrow&regrowMinutes=1
+     Calendar: ?calendar=southern  or  ?calendar=swedish
+     The place is Greenwich, unless the address has another one: ?lat=40&lon=-75 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MMM-SeasonalBorders preview</title>
+<link rel="stylesheet" href="MMM-SeasonalBorders.css">
+<style>
+	html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #999; font: 18px sans-serif; }
+	#panel { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; }
+	#help { max-width: 520px; text-align: center; line-height: 1.4; }
+	#buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 520px; }
+	button, select { font: inherit; color: #ddd; background: #222; border: 1px solid #555; border-radius: 6px; padding: 6px 12px; }
+	.sample { position: absolute; top: 62px; left: 60px; }
+</style>
+</head>
+<body>
+<div class="sample">Text starts here on the mirror</div>
+<div id="panel">
+	<div id="help">Choose a border, or "demo" to see them all in turn. "calendar" shows today's border.<br>Press F11 for full screen. The temperature changes the "weather" border, and the frost in the mode "temperature".</div>
+	<div id="buttons"></div>
+	<label>Temperature <input type="range" id="temperature" min="-25" max="36" value="4"> <output id="value">4°</output></label>
+	<label>Frost mode <select id="frost"><option>once</option><option>regrow</option><option>temperature</option><option>cycle</option></select></label>
+	<div id="status"></div>
+</div>
+<div class="module MMM-SeasonalBorders" id="region"></div>
+<script>
+	// Small stand-ins for the parts of MagicMirror that the module uses
+	const config = { units: "metric" };
+	const Log = console;
+	const Module = { register (name, definition) { this.definition = definition; } };
+</script>
+<script src="borders-calendar.js"></script>
+<script src="borders-draw.js"></script>
+<script src="MMM-SeasonalBorders.js"></script>
+<script>
+	const settings = Object.fromEntries(new URLSearchParams(location.search));
+	for (const key of ["lat", "lon", "brightness", "renderScale", "maxFps", "fadeTime", "demo"]) if (key in settings) settings[key] = Number(settings[key]);
+	if (settings.trainDays) settings.trainDays = [settings.trainDays];
+	settings.frost = { mode: "cycle", growTime: 20 };	// shorter than on a mirror, to see it grow and melt soon
+	for (const key of ["mode", "growTime", "regrowMinutes"]) if (key in settings) settings.frost[key] = settings[key];
+	const mirrorModule = Object.assign(Object.create(Module.definition), { file: (name) => name });
+	mirrorModule.config = { ...Module.definition.defaults, lat: 51.48, lon: 0, ...settings };	// Greenwich, as a neutral example
+	mirrorModule.start();
+	document.getElementById("region").append(mirrorModule.getDom());
+
+	const slider = document.getElementById("temperature");
+	const sendTemperature = () => {
+		document.getElementById("value").textContent = `${slider.value}°`;
+		mirrorModule.notificationReceived("WEATHER_UPDATED", { currentWeather: { temperature: Number(slider.value) } });
+	};
+	slider.oninput = sendTemperature;
+	sendTemperature();
+	mirrorModule.notificationReceived("WEATHER_UPDATED", { currentWeather: null });	// as the forecast entries do
+
+	const frostMode = document.getElementById("frost");
+	frostMode.value = mirrorModule.frost.mode;
+	frostMode.onchange = () => {
+		mirrorModule.frost.mode = frostMode.value;
+		mirrorModule.notificationReceived("SEASONAL_BORDER_SET", { border: "frost" });
+		mirrorModule.build();	// start again, also when the frost was already there
+	};
+
+	const add = (text, action) => {
+		const button = document.createElement("button");
+		button.textContent = text;
+		button.onclick = action;
+		document.getElementById("buttons").append(button);
+	};
+	add("calendar", () => mirrorModule.notificationReceived("SEASONAL_BORDER_RESET"));
+	add("demo", () => mirrorModule.notificationReceived("SEASONAL_BORDER_DEMO", { seconds: 12 }));
+	for (const border of [...BordersCalendar.names, "none"]) add(border, () => mirrorModule.notificationReceived("SEASONAL_BORDER_SET", { border }));
+	setInterval(() => { document.getElementById("status").textContent = `Now: ${mirrorModule.shown?.border}`; }, 250);
+</script>
+</body>
+</html>

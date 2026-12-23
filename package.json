@@ -1,0 +1,31 @@
+{
+  "name": "mmm-seasonalborders",
+  "version": "1.0.0",
+  "description": "MagicMirror² module that draws an animated border around the mirror and changes it with the season",
+  "keywords": [
+    "magicmirror",
+    "module",
+    "seasonal",
+    "holidays",
+    "christmas",
+    "halloween",
+    "valentine",
+    "border",
+    "decoration",
+    "animation"
+  ],
+  "homepage": "https://github.com/elentophanes/MMM-SeasonalBorders",
+  "bugs": {
+    "url": "https://github.com/elentophanes/MMM-SeasonalBorders/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/elentophanes/MMM-SeasonalBorders.git"
+  },
+  "license": "MIT",
+  "author": "Elentophanes",
+  "main": "MMM-SeasonalBorders.js",
+  "scripts": {
+    "test": "node --test test.js"
+  }
+}

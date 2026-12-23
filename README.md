@@ -4,6 +4,10 @@ A [MagicMirror²](https://magicmirror.builders/) module that draws an animated b
 changes it with the season: Christmas lights, frost that grows and melts, roses and hearts, autumn leaves,
 cobwebs, aurora and more.
 
+![The borders in motion, one after the other](demo.gif)
+
+The frost is sped up here: on the mirror it grows in 50 seconds and stays for an hour. All twelve borders side by side:
+
 ![All twelve borders: xmas, lights, garland, candles, frost, valentine, midsummer, autumn, halloween, railway, aurora and weather](screenshot.png)
 
 Everything is drawn by the module itself. It needs no API key, no internet and no packages.

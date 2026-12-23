@@ -2,7 +2,7 @@
 <!-- Runs the real module without a mirror: just open this file in a browser. Settings can go in the address:
      preview.html?border=frost  or  ?testDate=2027-06-25  or  ?testDate=2027-04-10T23:00
      Frost: ?border=frost&mode=temperature&growTime=10  or  ?border=frost&mode=regrow&regrowMinutes=1
-     Spiderwebs: ?border=spiderweb&mode=once&growTime=60
+     Spiderwebs and blossom: ?border=spiderweb&mode=once&growTime=60
      Calendar: ?calendar=southern  or  ?calendar=swedish
      The place is Greenwich, unless the address has another one: ?lat=40&lon=-75 -->
 <html lang="en">
@@ -46,6 +46,7 @@
 	for (const key of ["mode", "growTime", "regrowMinutes"]) if (key in settings) settings.frost[key] = settings[key];
 	settings.spiderweb = { ...settings.frost };
 	if (settings.spiderweb.mode === "temperature") settings.spiderweb.mode = "cycle";	// only the frost has that one
+	settings.blossom = settings.spiderweb;
 	const mirrorModule = Object.assign(Object.create(Module.definition), { file: (name) => name });
 	mirrorModule.config = { ...Module.definition.defaults, lat: 51.48, lon: 0, ...settings };	// Greenwich, as a neutral example
 	mirrorModule.start();

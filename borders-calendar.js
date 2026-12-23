@@ -1,6 +1,6 @@
 /* Which border belongs to which day. No drawing code here, so the tests can use this file without a mirror. */
 const BordersCalendar = {
-	names: ["aurora", "frost", "railway", "xmas", "lights", "garland", "candles", "valentine", "midsummer", "autumn", "halloween", "spiderweb", "weather"],
+	names: ["aurora", "frost", "railway", "xmas", "lights", "garland", "candles", "newyear", "valentine", "blossom", "midsummer", "fireflies", "autumn", "halloween", "spiderweb", "weather"],
 
 	// The first line that fits is used, so special days come before long periods.
 	// from/to: "MM-DD", or "midsummer" (Midsummer Eve) plus or minus a number of days. No dates = all year.
@@ -8,10 +8,13 @@ const BordersCalendar = {
 	calendars: {
 		northern: [
 			{ border: "garland", from: "12-01", to: "12-13" },
+			{ border: "newyear", from: "12-31", to: "01-01" },	// before xmas, which covers the same days
 			{ border: "xmas", from: "12-14", to: "01-06" },	// until Epiphany. "lights" is the same in warm white
 			{ border: "valentine", from: "02-10", to: "02-14" },	// before frost, which covers the same days
 			{ border: "frost", from: "01-07", to: "02-29" },
+			{ border: "blossom", from: "04-01", to: "04-30" },
 			{ border: "midsummer", from: "06-19", to: "06-25" },	// around the longest day
+			{ border: "fireflies", from: "07-01", to: "07-31" },
 			{ border: "spiderweb", from: "10-18", to: "10-24" },
 			{ border: "halloween", from: "10-25", to: "10-31" },
 			{ border: "autumn", from: "09-01", to: "11-30" },
@@ -21,10 +24,13 @@ const BordersCalendar = {
 		// The holidays are on the same dates, the seasons half a year later. The longest day is close to Christmas
 		southern: [
 			{ border: "garland", from: "12-01", to: "12-13" },
+			{ border: "newyear", from: "12-31", to: "01-01" },
 			{ border: "xmas", from: "12-14", to: "01-06" },
+			{ border: "fireflies", from: "01-07", to: "01-31" },
 			{ border: "valentine", from: "02-10", to: "02-14" },
 			{ border: "autumn", from: "03-01", to: "05-31" },
 			{ border: "frost", from: "07-07", to: "08-31" },
+			{ border: "blossom", from: "09-15", to: "10-14" },
 			{ border: "spiderweb", from: "10-18", to: "10-24" },
 			{ border: "halloween", from: "10-25", to: "10-31" },
 			{ border: "aurora", dark: true },
@@ -33,10 +39,13 @@ const BordersCalendar = {
 		swedish: [
 			{ border: "garland", from: "12-01", to: "12-12" },
 			{ border: "candles", from: "12-13", to: "12-13" },	// Lucia
+			{ border: "newyear", from: "12-31", to: "01-01" },
 			{ border: "xmas", from: "12-14", to: "01-13" },	// until Knut
 			{ border: "valentine", from: "02-10", to: "02-14" },
 			{ border: "frost", from: "01-14", to: "02-29" },
+			{ border: "blossom", from: "04-20", to: "05-15" },
 			{ border: "midsummer", from: "midsummer-4", to: "midsummer+2" },	// Monday to Sunday
+			{ border: "fireflies", from: "07-01", to: "07-31" },
 			{ border: "spiderweb", from: "10-18", to: "10-24" },
 			{ border: "halloween", from: "10-25", to: "10-31" },
 			{ border: "autumn", from: "09-01", to: "11-30" },

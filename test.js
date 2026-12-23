@@ -20,9 +20,10 @@ test("Midsummer Eve is the Friday from 19 to 25 June", () => {
 
 test("the northern calendar, at the first and last day of every period", () => {
 	check("northern", [
-		[12, 1, "garland"], [12, 13, "garland"], [12, 14, "xmas"], [12, 31, "xmas"], [1, 1, "xmas"], [1, 6, "xmas"],
+		[12, 1, "garland"], [12, 13, "garland"], [12, 14, "xmas"], [12, 30, "xmas"], [12, 31, "newyear"], [1, 1, "newyear"], [1, 2, "xmas"], [1, 6, "xmas"],
 		[1, 7, "frost"], [2, 9, "frost"], [2, 10, "valentine"], [2, 14, "valentine"], [2, 15, "frost"], [2, 28, "frost"],
-		[3, 1, "weather"], [6, 18, "weather"], [6, 19, "midsummer"], [6, 25, "midsummer"], [6, 26, "weather"],
+		[3, 1, "weather"], [3, 31, "weather"], [4, 1, "blossom"], [4, 30, "blossom"], [5, 1, "weather"],
+		[6, 18, "weather"], [6, 19, "midsummer"], [6, 25, "midsummer"], [6, 26, "weather"], [7, 1, "fireflies"], [7, 31, "fireflies"], [8, 1, "weather"],
 		[8, 31, "weather"], [9, 1, "autumn"], [10, 17, "autumn"], [10, 18, "spiderweb"], [10, 24, "spiderweb"], [10, 25, "halloween"], [10, 31, "halloween"],
 		[11, 1, "autumn"], [11, 30, "autumn"]
 	]);
@@ -31,9 +32,9 @@ test("the northern calendar, at the first and last day of every period", () => {
 
 test("the southern calendar, at the first and last day of every period", () => {
 	check("southern", [
-		[12, 1, "garland"], [12, 13, "garland"], [12, 14, "xmas"], [1, 6, "xmas"], [1, 7, "weather"],
+		[12, 1, "garland"], [12, 13, "garland"], [12, 14, "xmas"], [12, 31, "newyear"], [1, 1, "newyear"], [1, 6, "xmas"], [1, 7, "fireflies"], [1, 31, "fireflies"], [2, 1, "weather"],
 		[2, 10, "valentine"], [2, 14, "valentine"], [2, 15, "weather"], [3, 1, "autumn"], [5, 31, "autumn"], [6, 1, "weather"],
-		[7, 6, "weather"], [7, 7, "frost"], [8, 31, "frost"], [9, 1, "weather"], [10, 17, "weather"], [10, 18, "spiderweb"], [10, 24, "spiderweb"], [10, 25, "halloween"], [10, 31, "halloween"], [11, 1, "weather"]
+		[7, 6, "weather"], [7, 7, "frost"], [8, 31, "frost"], [9, 1, "weather"], [9, 15, "blossom"], [10, 14, "blossom"], [10, 15, "weather"], [10, 17, "weather"], [10, 18, "spiderweb"], [10, 24, "spiderweb"], [10, 25, "halloween"], [10, 31, "halloween"], [11, 1, "weather"]
 	]);
 });
 
@@ -46,10 +47,11 @@ test("the calendar follows the latitude, unless one is chosen", () => {
 
 test("the Swedish calendar, at the first and last day of every period", () => {
 	check("swedish", [
-		[12, 1, "garland"], [12, 12, "garland"], [12, 13, "candles"], [12, 14, "xmas"], [12, 31, "xmas"],
-		[1, 1, "xmas"], [1, 13, "xmas"], [1, 14, "frost"], [2, 9, "frost"],
+		[12, 1, "garland"], [12, 12, "garland"], [12, 13, "candles"], [12, 14, "xmas"], [12, 30, "xmas"], [12, 31, "newyear"],
+		[1, 1, "newyear"], [1, 2, "xmas"], [1, 13, "xmas"], [1, 14, "frost"], [2, 9, "frost"],
 		[2, 10, "valentine"], [2, 14, "valentine"], [2, 15, "frost"], [2, 28, "frost"], [3, 1, "weather"],
-		[6, 20, "weather"], [6, 21, "midsummer"], [6, 25, "midsummer"], [6, 27, "midsummer"], [6, 28, "weather"],
+		[4, 19, "weather"], [4, 20, "blossom"], [5, 15, "blossom"], [5, 16, "weather"],
+		[6, 20, "weather"], [6, 21, "midsummer"], [6, 25, "midsummer"], [6, 27, "midsummer"], [6, 28, "weather"], [7, 1, "fireflies"], [7, 31, "fireflies"], [8, 1, "weather"],
 		[8, 31, "weather"], [9, 1, "autumn"], [10, 17, "autumn"], [10, 18, "spiderweb"], [10, 24, "spiderweb"], [10, 25, "halloween"], [10, 31, "halloween"],
 		[11, 1, "autumn"], [11, 30, "autumn"]
 	]);
@@ -82,10 +84,10 @@ test("aurora only after dark", () => {
 		const date = new Date(text);
 		return Calendar.pick(date, { ...settings("northern"), lat, lon: 0 }).border;
 	};
-	assert.equal(at("2027-04-10T22:30:00Z", 51.48), "aurora");
-	assert.equal(at("2027-04-10T16:00:00Z", 51.48), "weather");
-	assert.equal(at("2027-07-03T00:00:00Z", 51.48), "aurora");
-	assert.equal(at("2027-07-03T00:00:00Z", 60), "weather");	// far north, dusk lasts all night
+	assert.equal(at("2027-05-10T22:30:00Z", 51.48), "aurora");
+	assert.equal(at("2027-05-10T16:00:00Z", 51.48), "weather");
+	assert.equal(at("2027-06-10T00:00:00Z", 51.48), "aurora");
+	assert.equal(at("2027-06-10T00:00:00Z", 60), "weather");	// far north, dusk lasts all night
 	assert.equal(at("2027-10-10T21:30:00Z", 51.48), "autumn");	// the season goes first
 });
 

@@ -10,6 +10,7 @@ Module.register("MMM-SeasonalBorders", {
 		lon: null,
 		frost: {},	// how the frost behaves: mode, growTime and regrowMinutes, see the README
 		spiderweb: {},	// the same settings for the spiderwebs
+		blossom: {},	// and for the cherry blossom
 		border: null,	// always show this border, e.g. "frost". For testing
 		demo: 0,	// seconds per border: shows them all in turn, with their names. 0 = off
 		testDate: null,	// pretend it is this moment, e.g. "2027-06-25" or "2027-04-10T22:30"
@@ -63,6 +64,7 @@ Module.register("MMM-SeasonalBorders", {
 
 		this.frost = this.growSettings("frost", ["once", "regrow", "temperature", "cycle"]);
 		this.spiderweb = this.growSettings("spiderweb", ["once", "regrow", "cycle"]);
+		this.blossom = this.growSettings("blossom", ["once", "regrow", "cycle"]);
 
 		setInterval(() => this.refresh(), 60 * 1000);
 		this.startDemo(this.config.demo);
@@ -206,15 +208,16 @@ Module.register("MMM-SeasonalBorders", {
 		this.size = { width, height };
 		const frost = { ...this.frost };
 		const spiderweb = { ...this.spiderweb };
+		const blossom = { ...this.blossom };
 		if (this.demo && !this.override) {
 			// Grow, hold and melt must all fit in one turn. 3 seconds go to the fading and to working out the pattern
 			const time = Math.max(2, this.demo.seconds - 3);
-			for (const settings of [frost, spiderweb]) {
+			for (const settings of [frost, spiderweb, blossom]) {
 				settings.growTime = Math.min(settings.growTime, time * 0.5);
 				settings.demo = { hold: time * 0.15, thaw: Math.min(10, time * 0.35) };
 			}
 		}
-		this.painter = createBorder(this.shown.border, this.still.getContext("2d"), width, height, { frost, spiderweb });
+		this.painter = createBorder(this.shown.border, this.still.getContext("2d"), width, height, { frost, spiderweb, blossom });
 		this.wrapper.style.opacity = this.config.brightness;
 		this.play();
 	},

@@ -886,6 +886,307 @@ function createBorder(name, still, W, H, options = {}) {
 		} };
 	}
 
+	/* ---------- Cherry blossom: branches grow from the corners, then the flowers open and lose petals ----------
+	   mode "once": blooms once and stays. "regrow": all petals fall and it grows again every regrowMinutes. "cycle": all the time. */
+	function makeBlossom({ mode = "regrow", growTime = 50, regrowMinutes = 60, demo = null } = {}) {
+		const FALL = demo?.thaw ?? 12;		// seconds for all the petals to fall
+		const HOLD = demo?.hold ?? (mode === "cycle" ? 30 : regrowMinutes * 60);
+		const OPEN = Math.min(1.6, growTime * .15);		// seconds for one flower to open
+		const lc = still, edge = (x, y) => Math.min(x, y, W - x, H - y);
+		// The branches are also kept on their own, to repair the place where a flower was
+		const bare = newCanvas(W, H), bc = bare.getContext("2d");
+		let phase = "wait", since = 0, round = 0, rnd, wood, flowers, nextWood, nextFlower, petals, loose;
+
+		const sprites = [["#fff4f7", "#f7b9cc"], ["#ffe6ee", "#f09ab7"], ["#fffafb", "#fad0dc"]].map(([tip, heart]) => {
+			const R = 24, g = newCanvas(2 * R, 2 * R), gc = g.getContext("2d");
+			gc.translate(R, R);
+			const f = gc.createRadialGradient(0, 0, 2, 0, 0, R);
+			f.addColorStop(0, heart); f.addColorStop(.75, tip); f.addColorStop(1, tip);
+			for (let i = 0; i < 5; i++) {
+				gc.save(); gc.rotate(i / 5 * TAU);
+				gc.fillStyle = f; gc.strokeStyle = "rgba(190,90,125,.35)"; gc.lineWidth = 1;
+				gc.beginPath(); gc.moveTo(0, 0);		// a petal with a small notch at the tip
+				gc.bezierCurveTo(-13, -7, -11, -22, -3, -22.5); gc.lineTo(0, -19.5); gc.lineTo(3, -22.5); gc.bezierCurveTo(11, -22, 13, -7, 0, 0);
+				gc.fill(); gc.stroke(); gc.restore();
+			}
+			for (let i = 0; i < 9; i++) {
+				const a = i / 9 * TAU + .2, r = 6 + i % 2 * 2.5;
+				gc.strokeStyle = "#d0557f"; gc.lineWidth = .9; gc.beginPath(); gc.moveTo(0, 0); gc.lineTo(Math.cos(a) * r, Math.sin(a) * r); gc.stroke();
+				gc.fillStyle = "#f6cf62"; gc.beginPath(); gc.arc(Math.cos(a) * r, Math.sin(a) * r, 1.4, 0, TAU); gc.fill();
+			}
+			return g;
+		});
+		const flower = (c, f, size = 1) => placed(c, f.x, f.y, f.a, c => c.drawImage(f.g, -f.r * size, -f.r * size, 2 * f.r * size, 2 * f.r * size));
+
+		function bloom(x, y, born, r) {
+			if (edge(x, y) > 53 || edge(x, y) < 3) return;
+			flowers.push({ x, y, r, a: rnd() * TAU, born, g: sprites[Math.floor(rnd() * 3)] });
+		}
+		function twig(x, y, ang, len, width, born) {
+			const n = Math.ceil(len / 5), bend = (rnd() - .5) * .16;
+			for (let i = 0; i < n; i++) {
+				const x2 = x + Math.cos(ang) * 5, y2 = y + Math.sin(ang) * 5;
+				if (edge(x2, y2) > 52 || edge(x2, y2) < 2) break;
+				born += .008;
+				wood.push({ x, y, x2, y2, w: width * (1 - .7 * i / n), born });
+				x = x2; y = y2; ang += bend;
+				if (i > 1 && rnd() < .3) bloom(x + (rnd() - .5) * 9, y + (rnd() - .5) * 9, born + .06 + rnd() * .2, 7 + rnd() * 3.5);
+			}
+			for (let i = 0; i < 3; i++) bloom(x + (rnd() - .5) * 15, y + (rnd() - .5) * 15, born + .08 + rnd() * .2, 7.5 + rnd() * 4.5);
+		}
+		// One long branch along the edge, from a corner to about the middle of a side
+		function bough(s0, way, len) {
+			const n = Math.floor(len / 6), p1 = rnd() * TAU, p2 = rnd() * TAU;
+			let last = along(s0 + way * 2, 3), wait = 4;
+			for (let i = 1; i <= n; i++) {
+				const s = s0 + way * (2 + i * 6), f = i / n;
+				const p = along(s, 3 + (17 + 9 * Math.sin(s * .012 + p1) + 4 * Math.sin(s * .04 + p2)) * Math.min(1, i / 9));
+				const born = f * .6;
+				wood.push({ x: last.x, y: last.y, x2: p.x, y2: p.y, w: 1.6 + 5.4 * Math.pow(1 - f, .8), born });
+				last = p;
+				if (--wait <= 0) {
+					wait = 4 + Math.floor(rnd() * 5);
+					const side = rnd() < .62 ? 1 : -1;		// more twigs inwards than outwards
+					twig(p.x, p.y, p.h + (way < 0 ? Math.PI : 0) + way * side * (.45 + rnd() * .6), 20 + rnd() * 34, 1.4 + 2 * (1 - f), born);
+				}
+				if (rnd() < .1) bloom(p.x + (rnd() - .5) * 12, p.y + (rnd() - .5) * 12, born + .1 + rnd() * .2, 7 + rnd() * 4);
+			}
+		}
+		function begin() {
+			lc.clearRect(0, 0, W, H); bc.clearRect(0, 0, W, H);
+			lc.canvas.style.opacity = 1;
+			rnd = seeded(2323 + 977 * round++);
+			wood = []; flowers = []; loose = []; nextWood = nextFlower = 0;
+			for (const [corner, forward, back] of [[0, W, H], [W, H, W], [W + H, W, H], [2 * W + H, H, W]]) {
+				bough(corner, 1, forward * (.44 + rnd() * .1)); bough(corner, -1, back * (.44 + rnd() * .1));
+			}
+			for (const list of [wood, flowers]) list.sort((a, b) => a.born - b.born);
+			petals = Array.from({ length: Math.round(H / 110) + 2 }, () => ({ until: 0 }));
+		}
+		function branch(c, w) {
+			c.lineCap = "round";
+			c.strokeStyle = "#5c4137"; c.lineWidth = w.w;
+			c.beginPath(); c.moveTo(w.x, w.y); c.lineTo(w.x2, w.y2); c.stroke();
+			c.strokeStyle = "rgba(168,128,108,.6)"; c.lineWidth = w.w * .3;		// light from above
+			c.beginPath(); c.moveTo(w.x, w.y - w.w * .22); c.lineTo(w.x2, w.y2 - w.w * .22); c.stroke();
+		}
+		// Take one flower away: clear its place, and paint the branches and the other flowers there again
+		function remove(f) {
+			f.gone = true;
+			const r = Math.ceil(f.r) + 1, x = Math.floor(f.x) - r, y = Math.floor(f.y) - r, size = 2 * r + 1;
+			lc.save();
+			lc.beginPath(); lc.rect(x, y, size, size); lc.clip();
+			lc.clearRect(x, y, size, size);
+			lc.drawImage(bare, 0, 0);
+			for (const g of flowers) if (!g.gone && Math.abs(g.x - f.x) < r + g.r + 1 && Math.abs(g.y - f.y) < r + g.r + 1) flower(lc, g);
+			lc.restore();
+		}
+		// A petal that lets go of flower f. It stays near the edge, so it doesn't fall in front of the text
+		function letGo(f, t) {
+			const side = f.x < 62 || f.x > W - 62;
+			const run = side ? Math.min(H - f.y + 10, 130 + Math.random() * 260) : f.y < H / 2 ? Math.max(8, 60 - f.y) : H - f.y + 8;
+			const speed = 26 + Math.random() * 20;
+			return { x: f.x, y: f.y, run, from: t, until: t + run / speed, side, p: Math.random() * TAU, colour: Math.random() < .5 ? "#fbd3df" : "#f6b6ca" };
+		}
+		function petal(c, p, t) {
+			const u = (t - p.from) / (p.until - p.from);
+			if (!(u >= 0 && u < 1)) return;
+			const age = t - p.from, base = c.globalAlpha;
+			let x = p.x + 11 * Math.sin(age * 1.5 + p.p) - 11 * Math.sin(p.p);
+			if (p.side) x = p.x < W / 2 ? clamp(x, 3, 60) : clamp(x, W - 60, W - 3);
+			c.globalAlpha = base * Math.min(1, 6 * u, 4 * (1 - u)) * .95;
+			placed(c, x, p.y + p.run * u, age * 1.2 + p.p, c => {
+				c.scale(1, .45 + .5 * Math.abs(Math.sin(age * 1.9 + p.p)));		// turning over as it falls
+				c.fillStyle = p.colour; c.beginPath(); c.moveTo(0, 5); c.bezierCurveTo(-6, 1, -4, -5, 0, -4); c.bezierCurveTo(4, -5, 6, 1, 0, 5); c.fill();
+			});
+			c.globalAlpha = base;
+		}
+		return { fps: 15, draw(c, t) {
+			const go = (name) => { phase = name; since = t; };
+			if (phase === "wait") { begin(); go("grow"); }
+			const age = t - since;
+			if (phase === "grow") {
+				const k = age / growTime;
+				for (; nextWood < wood.length && wood[nextWood].born <= k; nextWood++) { branch(lc, wood[nextWood]); branch(bc, wood[nextWood]); }
+				let opening = false;
+				for (let i = nextFlower; i < flowers.length && flowers[i].born <= k; i++) {
+					const f = flowers[i];
+					f.from ??= t;
+					const u = (t - f.from) / OPEN;
+					if (u < 1) { flower(c, f, .25 + .75 * Math.sin(Math.max(0, u) * Math.PI / 2)); opening = true; }
+					else if (!f.open) { flower(lc, f); f.open = true; }
+					if (f.open && i === nextFlower) nextFlower++;
+				}
+				if (k >= 1 && !opening) go("full");
+			} else if (phase === "full" && mode !== "once" && age > HOLD) {
+				go("fall");
+				for (const f of flowers) f.drop = rnd() * .75;
+			} else if (phase === "fall") {
+				const k = age / FALL;
+				if (k >= 1) { go("wait"); lc.clearRect(0, 0, W, H); return; }
+				for (const f of flowers) if (!f.gone && f.drop <= k) { remove(f); loose.push(letGo(f, t)); }
+				loose = loose.filter(p => p.until > t);
+				for (const p of loose) petal(c, p, t);
+				lc.canvas.style.opacity = clamp((1 - k) / .15, 0, 1);
+			}
+			// Now and then a petal, from any flower that is open
+			for (const [i, p] of petals.entries()) {
+				if (t >= p.until && phase !== "fall") {
+					const f = flowers[Math.floor(Math.random() * flowers.length)];
+					petals[i] = f?.open ? letGo(f, t + Math.random() * 3) : { until: t + 1 };
+				}
+				petal(c, petals[i], t);
+			}
+		} };
+	}
+
+	/* ---------- Summer night: grass, a moon and stars, and fireflies that wander along the edge ---------- */
+	function makeFireflies() {
+		const lc = still, rnd = seeded(7171);
+		function blade(x, y, tall, lean, w, colour) {		// a curved blade of grass, pointed at the top
+			lc.fillStyle = colour;
+			lc.beginPath(); lc.moveTo(x - w, y); lc.quadraticCurveTo(x - w * .6, y - tall * .6, x + lean, y - tall);
+			lc.quadraticCurveTo(x + w * .9, y - tall * .55, x + w, y); lc.fill();
+		}
+		const green = (light) => `hsl(${135 + rnd() * 35},${32 + rnd() * 16}%,${light + rnd() * 9}%)`;
+		for (const [light, most] of [[11, 58], [18, 48], [25, 34]]) {		// from the back to the front
+			for (let x = 0; x < W; x += 3 + rnd() * 5) {
+				// Low in the middle, and tall reeds at both sides
+				const side = Math.min(x, W - x), tall = side < 44 ? most + (1 - side / 44) * Math.min(420, H * .38) * (.3 + rnd() * .7) : most * (.45 + rnd() * .55);
+				const lean = (rnd() - .5) * tall * .5, tip = side < 60 ? clamp(x + lean, x < W / 2 ? 2 : W - 58, x < W / 2 ? 58 : W - 2) - x : lean;
+				blade(x, H + 2, tall, tip, 1.4 + rnd() * 1.6, green(light));
+			}
+		}
+		// The moon: a disc with a bite taken out
+		const m = newCanvas(120, 120), mc = m.getContext("2d");
+		mc.fillStyle = "#f4ecc8"; mc.beginPath(); mc.arc(60, 60, 17, 0, TAU); mc.fill();
+		mc.globalCompositeOperation = "destination-out"; mc.beginPath(); mc.arc(52, 55, 15, 0, TAU); mc.fill();
+		const halo = glowSprite("240,232,190", 44);
+		lc.globalAlpha = .45; lc.drawImage(halo, W - 36 - 44, 34 - 44); lc.globalAlpha = 1;
+		lc.drawImage(m, W - 36 - 60, 34 - 60);
+		const stars = [];
+		for (let i = Math.round((W + H) / 26); i > 0; i--) {		// along the top, and thinning out down the sides
+			const top = rnd() < W / (W + H), y = top ? 4 + rnd() * 52 : rnd() * rnd() * H * .6, x = top ? rnd() * W : rnd() < .5 ? 4 + rnd() * 50 : W - 4 - rnd() * 50;
+			if (Math.hypot(x - W + 36, y - 34) > 30) stars.push({ x, y, r: .6 + rnd() * .9, p: rnd() * TAU, v: .4 + rnd() * 1.2 });
+		}
+		const glow = glowSprite("214,255,90", 22);
+		const flies = Array.from({ length: Math.round(PERIM / 62) + 6 }, () => ({
+			s: rnd() < .3 ? W + H + rnd() * W : rnd() * PERIM,		// some extra over the grass
+			d: 20 + rnd() * 22, a: [rnd(), rnd(), rnd(), rnd()].map(v => v * TAU), v: .5 + rnd() * .6, blink: .55 + rnd() * .7
+		}));
+		return { fps: 15, draw(c, t) {
+			const base = c.globalAlpha;
+			c.fillStyle = "#dfe8ff";
+			for (const s of stars) {
+				c.globalAlpha = base * (.35 + .4 * (.5 + .5 * Math.sin(t * s.v + s.p)));
+				c.beginPath(); c.arc(s.x, s.y, s.r, 0, TAU); c.fill();
+			}
+			for (const f of flies) {
+				const [a, b, e, g] = f.a, u = t * f.v;
+				const p = along(f.s + 46 * Math.sin(u * .31 + a) + 17 * Math.sin(u * .83 + b), f.d + 11 * Math.sin(u * .57 + e) + 5 * Math.sin(u * 1.3 + g));
+				const light = Math.pow(.5 + .5 * Math.sin(t * f.blink + g), 2.2);		// mostly dark, with slow flashes
+				if (light < .02) continue;
+				c.globalAlpha = base * light;
+				c.drawImage(glow, p.x - 22, p.y - 22);
+				c.fillStyle = "#fbffd6"; c.beginPath(); c.arc(p.x, p.y, 1.9, 0, TAU); c.fill();
+			}
+			c.globalAlpha = base;
+		} };
+	}
+
+	/* ---------- New Year's Eve: gold and silver streamers, champagne, bubbles and small bursts of sparks ---------- */
+	function makeNewYear() {
+		const lc = still, rnd = seeded(3131);
+		function star(c, x, y, r, a, light, dark) {
+			placed(c, x, y, a, c => {
+				for (let i = 0; i < 10; i++) {		// ten triangles, light and dark in turn, so it looks folded
+					const p = (k) => [Math.sin(k * Math.PI / 5) * (k % 2 ? r * .42 : r), -Math.cos(k * Math.PI / 5) * (k % 2 ? r * .42 : r)];
+					c.fillStyle = i % 2 ? dark : light;
+					c.beginPath(); c.moveTo(0, 0); c.lineTo(...p(i)); c.lineTo(...p(i + 1)); c.fill();
+				}
+			});
+		}
+		const GOLD = ["#ffe08a", "#b98018"], SILVER = ["#f1f4fa", "#8d97a8"], glints = [];
+		// Two twisted ribbons that wind around each other. The shade follows the twist
+		let from = 0;
+		for (const L of [W, H, W, H]) {
+			const turns = Math.round((L - 60) / 74), step = TAU * turns / (L - 60);
+			lc.lineCap = "round";
+			for (const front of [0, 1]) for (const [hue, sat, light, shift] of [[43, 88, 36, 0], [218, 14, 46, Math.PI]]) {
+				for (let s = 30; s < L - 30; s += 1.5) {
+					const u = (s - 30) * step + shift, turn = Math.cos(u);
+					if ((turn > 0) !== Boolean(front)) continue;		// the back half first, then the front half over it
+					const a = along(from + s, 21 + 10 * Math.sin(u)), b = along(from + s + 1.6, 21 + 10 * Math.sin(u + 1.6 * step));
+					lc.strokeStyle = `hsl(${hue},${sat}%,${light + 26 * turn}%)`; lc.lineWidth = 3.6 + 1.6 * turn;
+					lc.beginPath(); lc.moveTo(a.x, a.y); lc.lineTo(b.x, b.y); lc.stroke();
+					if (front && rnd() < .02) glints.push({ x: a.x, y: a.y, p: rnd() * TAU, v: .5 + rnd() });
+				}
+			}
+			// Stars that hang from the streamers
+			const count = Math.max(1, Math.round(L / 230));
+			for (let i = 0; i < count; i++) {
+				const p = along(from + (i + .5) * L / count, 40), r = 9 + rnd() * 4;
+				star(lc, p.x, p.y, r, (rnd() - .5) * .6, ...(i % 2 ? SILVER : GOLD));
+				glints.push({ x: p.x - r * .2, y: p.y - r * .3, p: rnd() * TAU, v: .6 + rnd() * .6 });
+			}
+			from += L;
+		}
+		for (const [x, y] of [[27, 27], [W - 27, 27]]) { star(lc, x, y, 23, .12, ...GOLD); glints.push({ x: x - 4, y: y - 6, p: x, v: .8 }); }
+		// A glass of champagne in each lower corner, on a cleared place
+		for (const right of [0, 1]) {
+			lc.save(); if (right) { lc.translate(W, 0); lc.scale(-1, 1); }
+			lc.clearRect(0, H - 108, 58, 108);
+			lc.translate(29, H - 6); lc.rotate(.07);
+			const wine = lc.createLinearGradient(0, -92, 0, -42);
+			wine.addColorStop(0, "#ffe9a3"); wine.addColorStop(1, "#e2a531");
+			const bowl = (top, half) => { lc.beginPath(); lc.moveTo(-half, top); lc.bezierCurveTo(-half - 1.5, -64, -8, -46, 0, -40); lc.bezierCurveTo(8, -46, half + 1.5, -64, half, top); };
+			lc.fillStyle = wine; bowl(-84, 11.6); lc.closePath(); lc.fill();
+			lc.fillStyle = "#fff6d8"; lc.beginPath(); lc.ellipse(0, -84, 11.6, 2.4, 0, 0, TAU); lc.fill();
+			lc.strokeStyle = "rgba(225,236,248,.85)"; lc.lineWidth = 1.5;
+			bowl(-98, 11); lc.stroke();
+			lc.beginPath(); lc.ellipse(0, -98, 11, 2.3, 0, 0, TAU); lc.stroke();
+			lc.beginPath(); lc.moveTo(0, -40); lc.lineTo(0, -3); lc.stroke();
+			lc.beginPath(); lc.ellipse(0, -2, 13, 3, 0, 0, TAU); lc.stroke();
+			lc.strokeStyle = "rgba(255,255,255,.55)"; lc.lineWidth = 2; lc.beginPath(); lc.moveTo(-7.5, -80); lc.quadraticCurveTo(-7.5, -64, -4.5, -55); lc.stroke();
+			lc.restore();
+		}
+		const bubbles = Array.from({ length: Math.round(H / 34) }, (_, i) => ({ right: i % 2, x: 10 + rnd() * 42, r: 1.6 + rnd() * 3, time: 9 + rnd() * 8, p: rnd() * 20, w: rnd() * TAU }));
+		const bursts = Array.from({ length: Math.round(PERIM / 1300) + 1 }, (_, i) => ({ time: 3.4 + rnd() * 2, p: rnd() * 5, seed: 100 + 37 * i }));
+		const COLOURS = ["255,214,110", "235,240,250", "255,170,90", "255,235,190"];
+		return { fps: 20, draw(c, t) {
+			const base = c.globalAlpha;
+			for (const b of bubbles) {		// from the glasses up along the sides
+				const u = ((t + b.p) / b.time) % 1, y = H - 104 - (H - 120) * u, x = b.x + 4 * Math.sin(t * 1.7 + b.w);
+				c.globalAlpha = base * .8 * Math.min(1, 12 * u, 6 * (1 - u));
+				const px = b.right ? W - x : x, r = b.r * (.7 + .5 * u);
+				c.strokeStyle = "#ffe7a8"; c.lineWidth = 1; c.beginPath(); c.arc(px, y, r, 0, TAU); c.stroke();
+				c.fillStyle = "rgba(255,255,255,.9)"; c.beginPath(); c.arc(px - r * .35, y - r * .35, r * .28, 0, TAU); c.fill();
+			}
+			for (const b of bursts) {
+				const n = Math.floor((t + b.p) / b.time), u = ((t + b.p) / b.time - n) * 2.2;		// dark for the rest of its turn
+				if (u >= 1) continue;
+				const r = seeded(b.seed + n * 131);
+				r(); r();		// the first ones are too much alike
+				const p = along(r() * PERIM, 33), rgb = COLOURS[Math.floor(r() * 4)], rays = 13, far = 1 - Math.pow(1 - u, 3);
+				c.lineWidth = 1.7; c.lineCap = "round"; c.strokeStyle = `rgb(${rgb})`;
+				c.globalAlpha = base * Math.min(1, 1.6 * (1 - u));
+				for (let i = 0; i < rays; i++) {
+					const a = (i + r() * .5) / rays * TAU, size = 19 + r() * 9, inner = size * Math.max(0, far - .3 * (1 - u) - .05), outer = size * far, drop = 7 * u * u;
+					c.beginPath(); c.moveTo(p.x + Math.cos(a) * inner, p.y + Math.sin(a) * inner + drop * .7); c.lineTo(p.x + Math.cos(a) * outer, p.y + Math.sin(a) * outer + drop); c.stroke();
+				}
+			}
+			c.fillStyle = "#fff";
+			for (const g of glints) {
+				const a = Math.pow(Math.max(0, Math.sin(t * g.v + g.p)), 12);
+				if (a < .04) continue;
+				const r = 1 + 5 * a;
+				c.globalAlpha = base * a;
+				c.fillRect(g.x - r, g.y - .6, 2 * r, 1.2); c.fillRect(g.x - .6, g.y - r, 1.2, 2 * r);
+			}
+			c.globalAlpha = base;
+		} };
+	}
+
 	/* ---------- Weather glow, from purple when it is freezing to red when it is hot ---------- */
 	const TEMPS = [[-25, "#d07dff"], [-15, "#947dff"], [-8, "#5490ff"], [0, "#33c6ff"], [5, "#2ee6b8"], [10, "#5fe35f"], [15, "#c3ec3f"], [20, "#ffe033"], [25, "#ffad2e"], [30, "#ff6a3d"], [36, "#ff3d6e"]];
 	function tempColour(v) {
@@ -930,6 +1231,9 @@ function createBorder(name, still, W, H, options = {}) {
 		autumn: makeAutumn,
 		halloween: makeHalloween,
 		spiderweb: () => makeSpiderweb(options.spiderweb),
+		blossom: () => makeBlossom(options.blossom),
+		fireflies: makeFireflies,
+		newyear: makeNewYear,
 		weather: makeWeatherGlow
 	};
 	return makers[name]();

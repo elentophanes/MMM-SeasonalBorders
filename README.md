@@ -6,9 +6,9 @@ cobwebs, aurora and more.
 
 ![The borders in motion, one after the other](demo.gif)
 
-The frost and the spiderwebs are sped up here: on the mirror they grow in 50 seconds and stay for an hour. All thirteen borders side by side:
+The frost, the spiderwebs and the blossom are sped up here: on the mirror they grow in 50 seconds and stay for an hour. All sixteen borders side by side:
 
-![All thirteen borders: xmas, lights, garland, candles, frost, valentine, midsummer, autumn, spiderweb, halloween, railway, aurora and weather](screenshot.png)
+![All sixteen borders: xmas, lights, garland, candles, newyear, frost, valentine, blossom, midsummer, fireflies, autumn, spiderweb, halloween, railway, aurora and weather](screenshot.png)
 
 Everything is drawn by the module itself. It needs no API key, no internet and no packages.
 
@@ -64,6 +64,7 @@ All of them are optional.
 | `trainDays` | `[]` | Days with the `railway` border and presents on the wagons, such as birthdays: `["03-07"]` is 7 March |
 | `frost` | see below | How the frost grows |
 | `spiderweb` | see below | How the spiderwebs grow |
+| `blossom` | see below | How the cherry blossom grows |
 | `border` | `null` | Always show this border |
 | `demo` | `0` | Seconds per border: shows them all in turn, see below. `0` = off |
 | `testDate` | `null` | Pretend it is this moment: `"2027-10-31"` or `"2027-04-10T22:30"` |
@@ -86,9 +87,12 @@ The first line that fits today is used, and `trainDays` go before all of them.
 | `garland` | 1–13 December | 1–13 December | 1–12 December |
 | `candles` | | | 13 December (Lucia) |
 | `xmas`: coloured lights | 14 December – 6 January | 14 December – 6 January | 14 December – 13 January |
+| `newyear`: streamers and champagne | 31 December – 1 January | 31 December – 1 January | 31 December – 1 January |
 | `valentine`: roses and hearts | 10–14 February | 10–14 February | 10–14 February |
 | `frost` | 7 January – end of February | 7 July – 31 August | 14 January – end of February |
+| `blossom`: cherry blossom | April | 15 September – 14 October | 20 April – 15 May |
 | `midsummer`: leaves and flowers | 19–25 June | | The week of Midsummer Eve |
+| `fireflies`: a summer night | July | 7–31 January | July |
 | `spiderweb` | 18–24 October | 18–24 October | 18–24 October |
 | `halloween` | 25–31 October | 25–31 October | 25–31 October |
 | `autumn` | September – November | March – May | September – November |
@@ -141,11 +145,20 @@ spiderweb: { mode: "regrow", growTime: 50, regrowMinutes: 60 },
 Spiders spin webs all around the mirror, thread by thread. The settings work as for the frost, with the modes `"once"`,
 `"regrow"` and `"cycle"`. Instead of melting, the threads break, and then the spiders start again in a new pattern.
 
+## Cherry blossom
+
+```js
+blossom: { mode: "regrow", growTime: 50, regrowMinutes: 60 },
+```
+
+Branches grow from the corners, and their flowers open and lose a petal now and then. The modes are the same as for the
+spiderwebs. At the end all the petals fall, and then it grows again in a new pattern.
+
 ## Demo: see all the borders on the mirror
 
 Set `demo: 30` and restart the mirror. Every border is shown for 30 seconds, with its name at the bottom, and
-then it starts again. Set `demo: 0` and restart to go back to the calendar. The frost is faster in the demo, so
-you also see it melt in the modes that do. The minimum is 5, but give it at least 12.
+then it starts again. Set `demo: 0` and restart to go back to the calendar. The frost, webs and blossom are faster in the demo, so
+you also see them disappear in the modes that do. The minimum is 5, but give it at least 12.
 
 ## Together with MMM-OverlayEffects
 

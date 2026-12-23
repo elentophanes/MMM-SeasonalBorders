@@ -3,7 +3,8 @@
      preview.html?border=frost  or  ?testDate=2027-06-25  or  ?testDate=2027-04-10T23:00
      Frost: ?border=frost&mode=temperature&growTime=10  or  ?border=frost&mode=regrow&regrowMinutes=1
      Spiderwebs and blossom: ?border=spiderweb&mode=once&growTime=60
-     Calendar: ?calendar=southern  or  ?calendar=swedish
+     Calendar: ?calendar=southern hemisphere  or  ?calendar=swedish
+     Daily borders: ?testDate=2027-10-10T21:45  or  ?daily=all&testDate=2027-12-24T21:45  or  ?daily=never
      The place is Greenwich, unless the address has another one: ?lat=40&lon=-75 -->
 <html lang="en">
 <head>
@@ -48,6 +49,7 @@
 	settings.spiderweb = { ...settings.frost };
 	if (settings.spiderweb.mode === "temperature") settings.spiderweb.mode = "cycle";	// only the frost has that one
 	settings.blossom = settings.spiderweb;
+	settings.daily = settings.daily ? { during: settings.daily } : {};
 	const mirrorModule = Object.assign(Object.create(Module.definition), { file: (name) => name });
 	mirrorModule.config = { ...Module.definition.defaults, lat: 51.48, lon: 0, ...settings };	// Greenwich, as a neutral example
 	mirrorModule.start();

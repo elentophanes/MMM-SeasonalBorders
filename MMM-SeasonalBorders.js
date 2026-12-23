@@ -3,7 +3,7 @@
 
 Module.register("MMM-SeasonalBorders", {
 	defaults: {
-		calendar: "auto",	// "northern", "southern" or "swedish". "auto" = northern or southern, from lat
+		calendar: "auto",	// "northern hemisphere", "southern hemisphere" or "swedish". "auto" = one of the hemispheres, from lat
 		schedule: null,	// your own calendar, see the README. It replaces the one above
 		trainDays: [],	// days with the train and presents: "MM-DD", or a MMM-ModuleScheduler schedule
 		lat: null,	// where the mirror is, to know when it is dark
@@ -11,6 +11,7 @@ Module.register("MMM-SeasonalBorders", {
 		frost: {},	// how the frost behaves: mode, growTime and regrowMinutes, see the README
 		spiderweb: {},	// the same settings for the spiderwebs
 		blossom: {},	// and for the cherry blossom
+		daily: {},	// sunrise, dew, sunset, lanterns and stars, for a part of the day, see the README
 		border: null,	// always show this border, e.g. "frost". For testing
 		demo: 0,	// seconds per border: shows them all in turn, with their names. 0 = off
 		testDate: null,	// pretend it is this moment, e.g. "2027-06-25" or "2027-04-10T22:30"
@@ -52,6 +53,7 @@ Module.register("MMM-SeasonalBorders", {
 			if (problem) Log.error(`[MMM-SeasonalBorders] Skipped a line of the schedule: ${problem}.`);
 			return !problem;
 		});
+		this.calendar.daily = this.dailySettings();
 		// The dates can be private (birthdays), so they are not written to the log
 		this.calendar.trainDays = trainDays.map((text) => BordersCalendar.parseTrainDay(text)).filter((day, i) => {
 			if (!day) Log.error(`[MMM-SeasonalBorders] Can't read a day and month in trainDays, number ${i + 1}.`);
@@ -87,6 +89,25 @@ Module.register("MMM-SeasonalBorders", {
 		return settings;
 	},
 
+	// The settings of the daily borders, with mistakes replaced by the defaults, and the bedtime in minutes after midnight
+	dailySettings () {
+		const defaults = { during: "seasons", borders: BordersCalendar.daily, bedtime: "22:30" };
+		const settings = { ...defaults, ...this.config.daily };
+		const ways = ["seasons", "all", "never"];
+		if (!ways.includes(settings.during)) {
+			Log.error(`[MMM-SeasonalBorders] Unknown daily "during": "${settings.during}". Use one of: ${ways.join(", ")}.`);
+			settings.during = defaults.during;
+		}
+		if (!Array.isArray(settings.borders) || settings.borders.some((name) => !BordersCalendar.daily.includes(name))) {
+			Log.error(`[MMM-SeasonalBorders] daily "borders" must be a list of: ${BordersCalendar.daily.join(", ")}.`);
+			settings.borders = defaults.borders;
+		}
+		const bedtime = BordersCalendar.parseTime(settings.bedtime);
+		if (bedtime === null) Log.error(`[MMM-SeasonalBorders] Can't read the daily "bedtime": "${settings.bedtime}". Use for example "${defaults.bedtime}".`);
+		settings.bedtime = bedtime ?? BordersCalendar.parseTime(defaults.bedtime);
+		return settings;
+	},
+
 	isBorder (name) {
 		return name === "none" || BordersCalendar.names.includes(name);
 	},
@@ -103,7 +124,12 @@ Module.register("MMM-SeasonalBorders", {
 			}
 			this.override = { border: payload.border, presents: payload.presents };
 			clearTimeout(this.overrideTimer);
-			if (payload.minutes > 0) this.overrideTimer = setTimeout(() => this.clearOverride(), payload.minutes * 60 * 1000);
+			if (payload.minutes > 0) {
+				const length = payload.minutes * 60 * 1000;
+				this.overrideTimer = setTimeout(() => this.clearOverride(), length);
+				// A daily border plays once, spread over these minutes
+				if (BordersCalendar.daily.includes(payload.border)) Object.assign(this.override, { start: Date.now(), end: Date.now() + length });
+			}
 			this.refresh();
 		} else if (notification === "SEASONAL_BORDER_RESET") {
 			this.startDemo(0);
@@ -159,14 +185,18 @@ Module.register("MMM-SeasonalBorders", {
 	refresh () {
 		if (!this.wrapper) return;
 		const wanted = BordersCalendar.pick(this.now(), this.calendar);
+		// A border that is chosen by hand has no start and end, unless it came with a number of minutes. See progress()
+		if (this.config.border || this.demo || this.override) delete wanted.start;
 		if (this.config.border) wanted.border = this.config.border;
 		if (this.demo) Object.assign(wanted, this.demo.list[this.demo.index]);
 		if (this.override) {
 			wanted.border = this.override.border;
 			wanted.presents = this.override.presents ?? wanted.presents;
+			wanted.start = this.override.start;
+			wanted.end = this.override.end;
 		}
-		// Presents only make a difference to the train
-		if (this.shown?.border === wanted.border && (wanted.border !== "railway" || this.shown.presents === wanted.presents)) {
+		// Presents only make a difference to the train. The same daily border can come again with other times
+		if (this.shown?.border === wanted.border && this.shown.start === wanted.start && (wanted.border !== "railway" || this.shown.presents === wanted.presents)) {
 			this.showLabel();	// the demo may have started or stopped on this same border
 			return;
 		}
@@ -186,10 +216,24 @@ Module.register("MMM-SeasonalBorders", {
 			: "";
 	},
 
+	// How far a daily border has come, from 0 to 1. By the clock, or in 40 seconds when it was chosen by hand
+	progress () {
+		const { start, end, isChosen, seconds, builtAt } = this.playing;
+		if (start !== undefined) return Math.min(1, Math.max(0, ((isChosen ? Date.now() : this.now()) - start) / (end - start)));
+		return Math.min(1, ((this.clock - builtAt) % (seconds + 4)) / seconds);	// 4 seconds at the end, and then again
+	},
+
 	build () {
 		this.stop();
 		this.painter = null;
 		if (!this.shown) return;
+		// Kept until the next build, because this border is still being drawn while it fades out for the next one
+		this.playing = {
+			...this.shown,
+			isChosen: Boolean(this.override),
+			seconds: this.demo && !this.override ? Math.max(2, this.demo.seconds - 3) : 40,
+			builtAt: this.clock
+		};
 		this.showLabel();
 		const width = window.innerWidth;
 		const height = window.innerHeight;
@@ -247,7 +291,13 @@ Module.register("MMM-SeasonalBorders", {
 			this.context.clearRect(0, height - band, width, band);
 			this.context.clearRect(0, band, band, height - 2 * band);
 			this.context.clearRect(width - band, band, band, height - 2 * band);
-			this.painter.draw(this.context, this.clock, { temperature: this.temperature, presents: this.shown.presents });
+			this.painter.draw(this.context, this.clock, {
+				temperature: this.temperature,
+				presents: this.playing.presents,
+				progress: this.progress(),
+				moon: BordersCalendar.moonPhase(this.now()),
+				south: this.config.lat < 0
+			});
 			const fps = Math.max(1, Math.min(this.painter.fps, this.config.maxFps));
 			this.frameTimer = setTimeout(() => this.nextFrame(), 1000 / fps - 8);	// 8 ms: about the average wait for the screen
 		});

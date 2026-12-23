@@ -1,17 +1,23 @@
-/* Which border belongs to which day. No drawing code here, so the tests can use this file without a mirror. */
+/* Which border belongs to which day, and to which part of the day. No drawing code here, so the tests can use this file without a mirror. */
 const BordersCalendar = {
-	names: ["aurora", "frost", "railway", "xmas", "lights", "garland", "candles", "newyear", "valentine", "blossom", "midsummer", "fireflies", "autumn", "halloween", "spiderweb", "weather"],
+	names: ["aurora", "frost", "railway", "xmas", "lights", "garland", "candles", "newyear", "valentine", "clover", "blossom", "midsummer", "fireflies", "autumn", "halloween", "spiderweb", "weather", "sunrise", "dew", "sunset", "lanterns", "stars"],
+
+	// These come for a part of the day, and then the border of the season is back
+	daily: ["sunrise", "dew", "sunset", "lanterns", "stars"],
+	// The borders that share their day with them. The others are for holidays, and stay all day
+	shares: ["frost", "blossom", "fireflies", "autumn", "aurora", "weather"],
 
 	// The first line that fits is used, so special days come before long periods.
 	// from/to: "MM-DD", or "midsummer" (Midsummer Eve) plus or minus a number of days. No dates = all year.
 	// dark: true = only after dark
 	calendars: {
-		northern: [
+		"northern hemisphere": [
 			{ border: "garland", from: "12-01", to: "12-13" },
 			{ border: "newyear", from: "12-31", to: "01-01" },	// before xmas, which covers the same days
 			{ border: "xmas", from: "12-14", to: "01-06" },	// until Epiphany. "lights" is the same in warm white
 			{ border: "valentine", from: "02-10", to: "02-14" },	// before frost, which covers the same days
 			{ border: "frost", from: "01-07", to: "02-29" },
+			{ border: "clover", from: "03-13", to: "03-17" },	// until St Patrick's Day
 			{ border: "blossom", from: "04-01", to: "04-30" },
 			{ border: "midsummer", from: "06-19", to: "06-25" },	// around the longest day
 			{ border: "fireflies", from: "07-01", to: "07-31" },
@@ -22,12 +28,13 @@ const BordersCalendar = {
 			{ border: "weather" }
 		],
 		// The holidays are on the same dates, the seasons half a year later. The longest day is close to Christmas
-		southern: [
+		"southern hemisphere": [
 			{ border: "garland", from: "12-01", to: "12-13" },
 			{ border: "newyear", from: "12-31", to: "01-01" },
 			{ border: "xmas", from: "12-14", to: "01-06" },
 			{ border: "fireflies", from: "01-07", to: "01-31" },
 			{ border: "valentine", from: "02-10", to: "02-14" },
+			{ border: "clover", from: "03-13", to: "03-17" },	// until St Patrick's Day. Before autumn, which covers the same days
 			{ border: "autumn", from: "03-01", to: "05-31" },
 			{ border: "frost", from: "07-07", to: "08-31" },
 			{ border: "blossom", from: "09-15", to: "10-14" },
@@ -43,6 +50,7 @@ const BordersCalendar = {
 			{ border: "xmas", from: "12-14", to: "01-13" },	// until Knut
 			{ border: "valentine", from: "02-10", to: "02-14" },
 			{ border: "frost", from: "01-14", to: "02-29" },
+			{ border: "clover", from: "03-13", to: "03-17" },	// until St Patrick's Day
 			{ border: "blossom", from: "04-20", to: "05-15" },
 			{ border: "midsummer", from: "midsummer-4", to: "midsummer+2" },	// Monday to Sunday
 			{ border: "fireflies", from: "07-01", to: "07-31" },
@@ -54,9 +62,10 @@ const BordersCalendar = {
 		]
 	},
 
-	// "auto" follows the latitude. Without one it is northern
+	// "auto" follows the latitude. Without one it is the northern hemisphere. "northern" and "southern" are the names from version 1.1.0
 	calendarName (name, lat) {
-		return name === "auto" ? (lat < 0 ? "southern" : "northern") : name;
+		if (name === "auto") name = lat < 0 ? "southern" : "northern";
+		return name === "northern" || name === "southern" ? `${name} hemisphere` : name;
 	},
 
 	// Month and day as one number that can be compared: 31 December = 1231
@@ -133,16 +142,80 @@ const BordersCalendar = {
 		return this.sunHeight(date, lat, lon) < -8;	// at -6 the sky is still blue. Far north it never gets this dark in summer
 	},
 
+	// Sunrise and sunset around the noon that is closest to this moment, in milliseconds. null when the sun stays up or down
+	sunTimes (date, lat, lon) {
+		const day = 86400000;
+		const noon = (Math.round(date.getTime() / day + lon / 360 - 0.5) + 0.5 - lon / 360) * day;
+		const isUp = (time) => this.sunHeight(new Date(time), lat, lon) > -0.83;	// the upper edge of the sun, bent by the air
+		const walk = (step) => {
+			if (!isUp(noon)) return null;
+			for (let minute = 1; minute <= 720; minute++) if (!isUp(noon + step * minute * 60000)) return noon + step * minute * 60000;
+			return null;
+		};
+		return { rise: walk(-1), set: walk(1) };
+	},
+
+	// Age of the moon: 0 = new, 0.5 = full. Counted from the new moon of 6 January 2000, right to within a day
+	moonPhase (date) {
+		const phase = (date.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000 / 29.530588;
+		return phase - Math.floor(phase);
+	},
+
+	// "22:30" to minutes after midnight, or null if it can't be read
+	parseTime (text) {
+		const parts = (/^(\d\d?):(\d\d)$/).exec(text);
+		return parts && Number(parts[1]) < 24 && Number(parts[2]) < 60 ? Number(parts[1]) * 60 + Number(parts[2]) : null;
+	},
+
+	// The daily border for this moment, with its start and end, or null. season = the border it would replace
+	pickDaily (date, season, { daily, lat, lon }) {
+		const time = date.getTime();
+		const minutes = (count) => count * 60000;
+		const slot = (border, start, length) => {
+			const fits = daily.borders.includes(border) && time >= start && time < start + minutes(length);
+			return fits ? { border, start, end: start + minutes(length) } : null;
+		};
+		const clock = (day, minute) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minute).getTime();
+		const hasPlace = Number.isFinite(lat) && Number.isFinite(lon);
+		const { rise, set } = hasPlace ? this.sunTimes(date, lat, lon) : { rise: null, set: null };
+
+		// The bedtime of this evening, or before noon that of the evening before. It may be after midnight
+		const evening = new Date(date.getFullYear(), date.getMonth(), date.getDate() - (date.getHours() < 12 ? 1 : 0));
+		// An hour later in summer, 16 May to 31 August, or half a year later in the south. Otherwise the sunset would come in between
+		const seasonDay = ((evening.getMonth() + (lat < 0 ? 6 : 0)) % 12 + 1) * 100 + evening.getDate();
+		const isSummer = seasonDay >= 516 && seasonDay <= 831;
+		const bedtime = clock(evening, daily.bedtime + (daily.bedtime < 720 ? 1440 : 0) + (isSummer ? 60 : 0));
+
+		// Both run from 10 minutes before the real moment to 30 minutes after. The drawn sun crosses the horizon about halfway
+		let found = set === null ? null : slot("sunset", set - minutes(10), 40);
+		if (!found && rise !== null) {
+			const start = rise - minutes(10);
+			// Dew comes in spring and autumn: April, May, September and October. In the south the seasons are half a year later
+			const month = (date.getMonth() + (lat < 0 ? 6 : 0)) % 12 + 1;
+			const hasDew = [4, 5, 9, 10].includes(month) && season !== "frost";
+			found = slot("sunrise", start, 40) ?? (hasDew ? slot("dew", start + minutes(40), 120) : null);
+		}
+		found ??= slot("lanterns", bedtime - minutes(40), 40);
+		if (!found && hasPlace && daily.borders.includes("stars") && this.isDark(date, lat, lon)) {
+			// Every other hour instead of the aurora. In a season only after bedtime
+			if (season === "aurora" ? date.getHours() % 2 === 1 : time >= bedtime) found = { border: "stars" };
+		}
+		return found;
+	},
+
 	// Every border once, for the demo, and the train both without and with presents
 	demoList () {
 		return this.names.flatMap((border) => (border === "railway" ? [false, true] : [false]).map((presents) => ({ border, presents })));
 	},
 
-	// The border for this moment: { border, presents }. The train carries presents on train days and in December
-	pick (date, { schedule, trainDays = [], lat, lon }) {
+	// The border for this moment: { border, presents }, and start and end for the daily ones that have them.
+	// The train carries presents on train days and in December. Without "daily" there are only seasons
+	pick (date, { schedule, trainDays = [], lat, lon, daily = null }) {
 		if (trainDays.includes(this.dayNumber(date))) return { border: "railway", presents: true };
 		const entry = schedule.find((line) => this.fits(line, date) && (!line.dark || this.isDark(date, lat, lon)));
-		return { border: entry?.border ?? "none", presents: date.getMonth() === 11 };
+		const season = entry?.border ?? "none";
+		const isShared = daily && (daily.during === "all" ? season !== "none" : daily.during === "seasons" && this.shares.includes(season));
+		return { border: season, presents: date.getMonth() === 11, ...(isShared ? this.pickDaily(date, season, { daily, lat, lon }) : null) };
 	}
 };
 

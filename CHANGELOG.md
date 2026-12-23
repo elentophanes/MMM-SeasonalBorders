@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0 (2026-12-23)
+
+- `clover`, for St Patrick's Day, 13–17 March in all three calendars. Its four-leaf clovers light up in gold
+- Five daily borders, which makes twenty-two. They come for a part of the day and then give the mirror back to the season: `sunrise`,
+  `dew`, `sunset`, `lanterns` and `stars`
+- They are mixed with the long seasons and the days without a season. The holidays keep the whole day.
+  Set `daily: { during: "never" }` to go back to how it was, or `"all"` to mix them with the holidays too
+- `SEASONAL_BORDER_SET` with `minutes` plays a daily border once, spread over that time, such as a sunrise at 07:00
+- The calendars `northern` and `southern` are now called `northern hemisphere` and `southern hemisphere`. The old names still work
+- New setting `daily`, also for the bedtime and which of the five you want
+
 ## 1.1.0 (2026-12-23)
 
 - Four new borders, which makes sixteen:

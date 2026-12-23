@@ -1,7 +1,7 @@
 /* Draws the borders.
 
    createBorder(name, still, W, H, options) paints the parts that never move on the canvas "still", once, and returns
-   { fps, draw(c, t, { temperature, presents }) } for the moving parts: c is the other canvas, t the time in seconds.
+   { fps, draw(c, t, { temperature, presents, progress, moon, south }) } for the moving parts: c is the other canvas, t the time in seconds.
    Everything stays within 110 px of the edge, and almost everything within 60 px, clear of the text. */
 const TAU = Math.PI * 2;
 const newCanvas = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
@@ -557,6 +557,86 @@ function createBorder(name, still, W, H, options = {}) {
 					c.fillStyle = "rgba(255,255,255,.5)"; c.beginPath(); c.ellipse(-4.6, -4.6, 2.2, 1.4, -.6, 0, TAU); c.fill();
 				});
 			}
+		} };
+	}
+
+	/* ---------- St Patrick's Day: a bed of clover, where the four-leaf ones light up in gold, one after the other ---------- */
+	function makeClover() {
+		const rnd = seeded(317), lc = still, swaying = [], lucky = [], R = 40, TURN = 3.5;		// seconds per lucky clover
+		// One leaf, from its stalk outwards: a heart with a pale mark, as on real clover
+		function leaflet(c, [hue, sat, light]) {
+			const g = c.createLinearGradient(0, 0, R, 0);
+			g.addColorStop(0, `hsl(${hue},${sat}%,${light * .55}%)`); g.addColorStop(1, `hsl(${hue},${sat}%,${light * 1.15}%)`);
+			c.fillStyle = g; c.strokeStyle = `hsl(${hue},${sat}%,${light * .28}%)`; c.lineWidth = 2.6;		// a dark rim, so the leaves stay apart
+			c.beginPath(); c.moveTo(1, 0);
+			c.bezierCurveTo(R * .2, -R * .3, R * .42, -R * .62, R * .78, -R * .52); c.bezierCurveTo(R * 1.06, -R * .42, R * 1.02, -R * .1, R * .86, 0);
+			c.bezierCurveTo(R * 1.02, R * .1, R * 1.06, R * .42, R * .78, R * .52); c.bezierCurveTo(R * .42, R * .62, R * .2, R * .3, 1, 0);
+			c.fill(); c.stroke();
+			c.strokeStyle = `hsla(${hue},${sat * .7}%,${Math.min(90, light * 2)}%,.55)`; c.lineWidth = 3; c.lineJoin = "round";
+			c.beginPath(); c.moveTo(R * .42, -R * .36); c.quadraticCurveTo(R * .66, -R * .14, R * .62, 0); c.quadraticCurveTo(R * .66, R * .14, R * .42, R * .36); c.stroke();
+			c.lineWidth = 1; c.beginPath(); c.moveTo(3, 0); c.lineTo(R * .82, 0); c.stroke();
+		}
+		// Every clover is drawn once and large. The ones on the mirror are small copies
+		function clover(leaves, colour) {
+			const sprite = newCanvas(2 * R + 8, 2 * R + 8), c = sprite.getContext("2d");
+			for (let i = 0; i < leaves; i++) placed(c, R + 4, R + 4, i * TAU / leaves - TAU / 4, c => { c.scale(.96, leaves === 4 ? .84 : 1); leaflet(c, colour); });
+			return sprite;
+		}
+		const stamp = (c, sprite, x, y, r, ang) => placed(c, x, y, ang, c => c.drawImage(sprite, -r, -r, 2 * r, 2 * r));
+		const back = [[142, 50, 11], [150, 46, 10], [132, 44, 12]].map(col => clover(3, col));
+		const front = [[132, 58, 34], [142, 56, 30], [118, 50, 38], [106, 48, 41]].map(col => clover(3, col));
+		const pickOne = list => list[Math.floor(rnd() * list.length)];
+
+		for (let s = 0; s < PERIM; s += 9) {		// the dark leaves behind
+			const p = along(s + rnd() * 6, 2 + rnd() * 22);
+			stamp(lc, pickOne(back), p.x, p.y, 10 + rnd() * 6, rnd() * TAU);
+		}
+		// White clover: a ball of many small petals that stand up in the middle and hang down around it
+		function flower(x, y, r) {
+			lc.fillStyle = "#4b6b45"; lc.beginPath(); lc.arc(x, y, r * .6, 0, TAU); lc.fill();
+			for (const [d, n, l, col] of [[.62, 13, .42, "#b98d92"], [.5, 12, .42, "#d8bfbd"], [.34, 10, .38, "#e9ddd4"], [.17, 7, .32, "#f4eee2"], [0, 3, .24, "#fffdf4"]]) {
+				for (let i = 0; i < n; i++) {
+					const a = (i + .5 * rnd()) / n * TAU + d * 9, at = r * d * (.9 + .2 * rnd());
+					placed(lc, x + Math.cos(a) * at, y + Math.sin(a) * at, a + .5 * (rnd() - .5), c => {
+						c.fillStyle = col; c.strokeStyle = "rgba(90,70,66,.45)"; c.lineWidth = .6;
+						c.beginPath(); c.ellipse(r * l * .4, 0, r * l * .62, r * .13, 0, 0, TAU); c.fill(); c.stroke();
+					});
+				}
+			}
+		}
+		const isCorner = p => Math.min(p.x, W - p.x) < 60 && Math.min(p.y, H - p.y) < 60;
+		const count = Math.max(8, Math.round(PERIM / 25)), gap = PERIM / count;
+		let toFlower = 5, toLucky = 9;		// how many clovers until the next one
+		const flowers = [];
+		for (let i = 0; i < count; i++) {
+			const p = along((i + .4 * rnd()) * gap, 12 + (i % 2) * 15 + rnd() * 6), r = 16 + rnd() * 6, free = !isCorner(p);
+			if (--toFlower <= 0 && free) { flowers.push(p); toFlower = 11 + Math.floor(rnd() * 9); continue; }
+			// The four-leaf ones are larger and stay clear of the edge, so they can be found
+			if (--toLucky <= 0 && free) { const q = along(i * gap, 30); lucky.push({ x: q.x, y: q.y, r: 25, ang: rnd() * TAU }); toLucky = 12 + Math.floor(rnd() * 6); continue; }
+			if (i % 3 === 0) swaying.push({ x: p.x, y: p.y, r, ang: rnd() * TAU, sprite: pickOne(front), p: rnd() * TAU, v: .5 + rnd() * .5 });
+			else stamp(lc, pickOne(front), p.x, p.y, r, rnd() * TAU);
+		}
+		for (const p of flowers) flower(p.x, p.y, 14);
+
+		const green = clover(4, [112, 60, 42]), gold = clover(4, [46, 95, 56]), glow = glowSprite("255,205,80", 46);
+		return { fps: 20, draw(c, t) {
+			const base = c.globalAlpha;
+			for (const q of swaying) stamp(c, q.sprite, q.x, q.y, q.r, q.ang + .16 * Math.sin(t * q.v + q.p));
+			for (const [i, q] of lucky.entries()) {
+				// 0 = green, 1 = gold. Each one starts before the last one is green again
+				const n = lucky.length * TURN, u = (((t - i * TURN) % n) + n) % n / (TURN * 1.5), k = u < 1 ? Math.sin(u * Math.PI) : 0;
+				const r = q.r * (1 + .14 * k), ang = q.ang + .08 * Math.sin(t * .7 + i);
+				if (k > 0) { c.globalAlpha = base * k * .75; c.drawImage(glow, q.x - 46, q.y - 46); }
+				c.globalAlpha = base; stamp(c, green, q.x, q.y, r, ang);
+				if (!k) continue;
+				c.globalAlpha = base * k; stamp(c, gold, q.x, q.y, r, ang);
+				c.fillStyle = "#fff6d0";
+				for (let j = 0; j < 5; j++) {		// sparks that fly outwards
+					const a = j * TAU / 5 + i, d = 12 + 26 * u, z = 4.5 * k, x = q.x + Math.cos(a) * d, y = q.y + Math.sin(a) * d;
+					c.fillRect(x - z, y - .7, 2 * z, 1.4); c.fillRect(x - .7, y - z, 1.4, 2 * z);
+				}
+			}
+			c.globalAlpha = base;
 		} };
 	}
 
@@ -1191,6 +1271,244 @@ function createBorder(name, still, W, H, options = {}) {
 		} };
 	}
 
+	/* ---------- Helpers for the daily borders. They get "progress", from 0 at the start of their time to 1 at the end ---------- */
+	const smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
+	// A colour from a list of [position, red, green, blue]
+	function ramp(stops, v) {
+		v = clamp(v, stops[0][0], stops[stops.length - 1][0]);
+		const i = Math.max(1, stops.findIndex(s => v <= s[0])), a = stops[i - 1], b = stops[i], u = (v - a[0]) / (b[0] - a[0]);
+		return [1, 2, 3].map(n => a[n] + (b[n] - a[n]) * u);
+	}
+	// A band of colour along the edges that fades inwards. deep = [top, bottom, sides]
+	function edgeHaze(rgb, alpha, [top, bottom, sides]) {
+		for (const [x0, y0, x1, y1] of [[0, 0, 0, top], [0, H, 0, H - bottom], [0, 0, sides, 0], [W, 0, W - sides, 0]]) {
+			const g = still.createLinearGradient(x0, y0, x1, y1);
+			g.addColorStop(0, `rgba(${rgb},${alpha})`); g.addColorStop(1, `rgba(${rgb},0)`);
+			still.fillStyle = g;
+			still.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0) || W, Math.abs(y1 - y0) || H);
+		}
+	}
+
+	/* ---------- Sunrise and sunset: the same sky, in opposite directions ---------- */
+	function makeSun(rising) {
+		const S = 10, w = Math.ceil(W / S), h = Math.ceil(H / S), small = newCanvas(w, h), sc = small.getContext("2d");
+		const img = sc.createImageData(w, h), cells = [], rnd = seeded(rising ? 630 : 2130);
+		for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+			const px = (x + .5) * S, py = (y + .5) * S, side = Math.max(0, Math.min(px, W - px)), low = Math.max(0, H - py), near = Math.min(side, py, low);
+			if (near > 95) continue;
+			// Deep along the bottom, thin along the sides and the top
+			const a = Math.max(Math.exp(-Math.pow(low / 58, 1.6)), Math.exp(-Math.pow(side / 26, 1.5)), Math.exp(-Math.pow(py / 24, 1.5))) * (1 - smooth(45, 95, near));
+			cells.push({ i: (y * w + x) * 4, a, up: low / H, mid: 1 - Math.abs(px / W - .5) * 2, wave: (px + py) * .006 });
+		}
+		// From the horizon upwards
+		const colours = rising
+			? [[0, 255, 214, 130], [.1, 255, 140, 62], [.3, 226, 78, 84], [.6, 132, 62, 122], [1, 44, 46, 96]]
+			: [[0, 255, 158, 48], [.1, 255, 92, 44], [.28, 214, 48, 92], [.55, 122, 40, 134], [1, 30, 28, 92]];
+		const GLOW = 72;		// the sun rises to 36 px, so its glow ends at 108 px
+		const sun = glowSprite(rising ? "255,214,140" : "255,130,60", GLOW), cloud = glowSprite(rising ? "255,190,150" : "255,140,120", 40);
+		const clouds = Array.from({ length: Math.round(W / 120) }, () => ({ x: rnd() * W, y: H - 34 - rnd() * 50, l: 70 + rnd() * 120, v: 2 + rnd() * 3 }));
+		const stars = Array.from({ length: Math.round((W + H * 1.1) / 29) }, () => ({ ...along(-H * .55 + rnd() * (W + H * 1.1), 5 + rnd() * rnd() * 60), r: .7 + rnd() * 1.1, p: rnd() * TAU, at: rnd() }));
+		const birds = Array.from({ length: 6 }, (_, i) => ({ dx: -Math.abs(i - 2) * 34 - i * 5, dy: (i - 2) * 11, p: i * 1.3 }));
+		return { fps: 15, draw(c, t, { progress }) {
+			const light = rising ? progress : 1 - progress, base = c.globalAlpha;		// 0 = night, 1 = the sun is up
+			const strength = smooth(0, .3, light) * (1 - .35 * smooth(.8, 1, light)), warm = .16 + .84 * smooth(.1, .85, light);
+			for (const p of cells) {
+				// In little light, the warm colours are pressed together at the horizon
+				const [r, g, b] = ramp(colours, p.up / warm + .05 * (1 - p.mid));
+				const reach = clamp(1.15 - p.up * (1.5 - 1.2 * light), 0, 1), drift = .9 + .1 * Math.sin(p.wave + t * .25);
+				img.data[p.i] = r; img.data[p.i + 1] = g; img.data[p.i + 2] = b;
+				img.data[p.i + 3] = 255 * clamp(p.a * drift * (.12 + .88 * strength) * reach, 0, 1);
+			}
+			sc.putImageData(img, 0, 0);
+			c.imageSmoothingQuality = "high";
+			c.drawImage(small, 0, 0, w * S, h * S);
+
+			c.fillStyle = "#fff";
+			const night = 1 - smooth(.12, .6, light);
+			for (const s of stars) {
+				if (s.at >= night) continue;
+				c.globalAlpha = base * night * (.55 + .45 * Math.sin(t * .8 + s.p));
+				c.beginPath(); c.arc(s.x, s.y, s.r, 0, TAU); c.fill();
+			}
+			// The sun comes up at the lower left, and goes down at the lower right
+			const x = W * (rising ? .3 : .7), y = H + 46 - 82 * smooth(.25, 1, light), R = 30;
+			c.save();
+			c.globalAlpha = base * smooth(.15, .5, light);
+			c.drawImage(sun, x - GLOW, y - GLOW);
+			const face = c.createLinearGradient(0, y - R, 0, y + R);
+			face.addColorStop(0, rising ? "#fff6d8" : "#ffd27a"); face.addColorStop(1, rising ? "#ffc861" : "#ff5a2c");
+			c.fillStyle = face; c.beginPath(); c.arc(x, y, R, 0, TAU); c.fill();
+			c.restore();
+			for (const q of clouds) {		// three soft streaks each, brightest near the sun
+				const cx = (q.x + q.v * t) % (W + 300) - 150;
+				c.globalAlpha = base * strength * (.5 + .5 * Math.exp(-Math.pow((cx - x) / 330, 2)));
+				for (const [dx, dy, l, th] of [[0, 0, 1.5, 13], [.3, -7, .9, 11], [-.25, 6, 1, 9]]) c.drawImage(cloud, cx + (dx - l / 2) * q.l, q.y + dy - th, q.l * l, 2 * th);
+			}
+			if (rising && light > .3) {		// birds cross the top
+				const fly = (t * 46) % (W + 900) - 250;
+				c.globalAlpha = base * smooth(.3, .5, light); c.strokeStyle = "#f3d9c4"; c.lineWidth = 2.4; c.lineCap = "round";
+				for (const b of birds) {
+					const bx = fly + b.dx, by = 48 + b.dy + 4 * Math.sin(t * .9 + b.p), f = 6 * Math.sin(t * 6 + b.p);
+					c.beginPath(); c.moveTo(bx - 12, by - f); c.quadraticCurveTo(bx - 5, by - 4 - f * .4, bx, by); c.quadraticCurveTo(bx + 5, by - 4 - f * .4, bx + 12, by - f); c.stroke();
+				}
+			}
+			c.globalAlpha = base;
+		} };
+	}
+
+	/* ---------- Morning dew: drops on the glass, and on the grass along the bottom. They form, glint, and dry up ---------- */
+	function makeDew() {
+		const lc = still, rnd = seeded(515), shine = glowSprite("255,226,170", 26), drops = [];
+		edgeHaze("150,190,180", .2, [46, 80, 46]);
+		for (let i = Math.round(W / 4.7); i > 0; i--) {
+			const x = rnd() * W, l = 22 + rnd() * 62 * (.55 + .45 * Math.pow(Math.sin(x * .013), 2)), lean = (rnd() - .5) * 40, wide = 1.6 + rnd() * 2;
+			lc.fillStyle = `hsl(${96 + rnd() * 36},${32 + rnd() * 20}%,${15 + rnd() * 21}%)`;
+			lc.beginPath(); lc.moveTo(x - wide, H); lc.quadraticCurveTo(x - wide * .5, H - l * .6, x + lean, H - l); lc.quadraticCurveTo(x + wide, H - l * .5, x + wide, H); lc.fill();
+			if (rnd() < .3) drops.push({ x: x + lean, y: H - l + 3, r: 2.6 + rnd() * 2.2, at: rnd() * .6 });
+		}
+		// One drop, drawn once and large. Every drop on the screen is a small copy
+		const R = 24, sprite = newCanvas(60, 60), sp = sprite.getContext("2d"), body = sp.createRadialGradient(30, 25, 2, 30, 30, 26);
+		body.addColorStop(0, "rgba(120,170,175,.12)"); body.addColorStop(.7, "rgba(150,200,205,.3)"); body.addColorStop(1, "rgba(215,240,240,.75)");
+		sp.fillStyle = body; sp.beginPath(); sp.arc(30, 30, R, 0, TAU); sp.fill();
+		sp.strokeStyle = "rgba(255,238,205,.7)"; sp.lineWidth = 5; sp.beginPath(); sp.arc(30, 30, R * .68, .5, 1.9); sp.stroke();
+		sp.fillStyle = "rgba(255,255,255,.95)"; sp.beginPath(); sp.arc(21, 20, 5, 0, TAU); sp.fill();
+		const drop = (c, x, y, r, tall = 1.1) => { const z = r * 30 / R; c.drawImage(sprite, x - z, y - z * tall, 2 * z, 2 * z * tall); };
+
+		for (let i = Math.round(PERIM / 9.4); i > 0; i--) {
+			const p = along(rnd() * PERIM, 3 + 52 * Math.pow(rnd(), 1.9)), r = 1.3 + 5.6 * Math.pow(rnd(), 3);
+			if (p.y > H - 70 || drops.some(d => Math.hypot(d.x - p.x, d.y - p.y) < d.r + r + 1.5)) continue;
+			drops.push({ x: p.x, y: p.y, r, at: rnd() * .6 });
+		}
+		const glints = drops.filter(d => d.r > 3 && rnd() < .5).map(d => ({ ...d, p: rnd() * TAU, v: .3 + rnd() * .5 }));
+		const runners = Array.from({ length: Math.max(2, Math.round(H / 270)) }, (_, i) => ({ x: i % 2 ? W - 9 - rnd() * 34 : 9 + rnd() * 34, y: 60 + rnd() * H * .5, wait: 7 + rnd() * 9, p: rnd() * 16, run: H * (.12 + rnd() * .2), w: rnd() * TAU }));
+		return { fps: 15, draw(c, t, { progress }) {
+			const base = c.globalAlpha, k = progress + .12, gone = smooth(.82, 1, progress);		// the sun dries them at the end
+			for (const d of drops) {
+				const z = smooth(d.at, d.at + .2, k) * (1 - smooth(d.at * .3, d.at * .3 + .7, gone));
+				if (z > .05) drop(c, d.x, d.y, d.r * z);
+			}
+			c.fillStyle = "#fff8e4";
+			for (const g of glints) {
+				const a = Math.pow(Math.max(0, Math.sin(t * g.v + g.p)), 8) * smooth(g.at + .1, g.at + .3, k) * (1 - gone);
+				if (a < .04) continue;
+				c.globalAlpha = base * a * .8; c.drawImage(shine, g.x - 26, g.y - 26);
+				c.globalAlpha = base * a;
+				c.fillRect(g.x - 9 * a, g.y - .7, 18 * a, 1.4); c.fillRect(g.x - .7, g.y - 9 * a, 1.4, 18 * a);
+			}
+			c.globalAlpha = base;
+			if (progress < .3 || gone > .3) return;
+			for (const q of runners) {		// a drop grows heavy, and then runs down in 5 seconds
+				const u = (t + q.p) % (q.wait + 5) - q.wait;
+				if (u < 0) { if (u > -4) drop(c, q.x, q.y, 6.5 * (1 + u / 4)); continue; }
+				const f = u / 5, y = q.y + q.run * f * f * (1.5 - .5 * f), tail = Math.min(y - q.y, 150), path = at => q.x + 3 * Math.sin(at * .03 + q.w);
+				const g = c.createLinearGradient(0, y - tail, 0, y);
+				g.addColorStop(0, "rgba(190,225,225,0)"); g.addColorStop(1, "rgba(200,232,232,.4)");
+				c.globalAlpha = base * Math.min(1, 6 * (1 - f));
+				c.strokeStyle = g; c.lineWidth = 4; c.beginPath();
+				for (let s = y - tail; s <= y; s += 6) c.lineTo(path(s), s);
+				c.stroke();
+				drop(c, path(y), y, 6.5, 1.35);
+			}
+			c.globalAlpha = base;
+		} };
+	}
+
+	/* ---------- Lanterns: they light up one by one, and go out one by one until bedtime ---------- */
+	function makeLanterns() {
+		const lc = still, rnd = seeded(88), list = [], glow = glowSprite("255,168,72", 74), METAL = "#6b5c4b";
+		function add(x, y) {		// x, y = the middle of the glass
+			placed(lc, x, y, 0, c => {
+				c.strokeStyle = "#8a7b68"; c.lineWidth = 1.8; c.beginPath(); c.arc(0, -21, 5, 0, TAU); c.stroke();
+				c.fillStyle = METAL; c.beginPath(); c.moveTo(-5, -18); c.lineTo(5, -18); c.lineTo(13, -11); c.lineTo(-13, -11); c.fill();
+				c.fillStyle = "rgba(120,130,140,.22)"; c.fillRect(-10, -11, 20, 24);
+				c.strokeStyle = METAL; c.lineWidth = 2; c.strokeRect(-10, -11, 20, 24);
+				c.fillStyle = METAL; c.fillRect(-13, 13, 26, 4);
+				c.fillStyle = "#d9cdb6"; c.fillRect(-3, 4, 6, 9);
+			});
+			list.push({ x, y, p: rnd() * 50 });
+		}
+		function onHook(right, y) {
+			const at = x => right ? W - x : x;
+			lc.strokeStyle = METAL; lc.lineWidth = 3;
+			lc.beginPath(); lc.moveTo(at(0), y - 34); lc.quadraticCurveTo(at(26), y - 38, at(30), y - 26); lc.stroke();
+			add(at(30), y);
+		}
+		// From the lower left corner, up and all around
+		const top = Math.min(200, H * .2), bottom = H - Math.min(230, H * .22), n = Math.max(2, Math.round((bottom - top) / 213) + 1);
+		const m = Math.max(2, Math.round(W / 154)), gap = W / m, height = i => top + i * (bottom - top) / (n - 1);
+		for (let i = n - 1; i >= 0; i--) onHook(false, height(i));
+		lc.strokeStyle = "#4a3f34"; lc.lineWidth = 2;
+		for (let i = 0; i < m; i++) { lc.beginPath(); lc.moveTo(i * gap, 6); lc.quadraticCurveTo((i + .5) * gap, 16, (i + 1) * gap, 6); lc.stroke(); }
+		for (let i = 0; i < m; i++) add((i + .5) * gap, 37);
+		for (let i = 0; i < n; i++) onHook(true, height(i));
+		for (let i = m - 1; i >= 0; i--) add((i + .5) * gap, H - 20);
+		return { fps: 15, draw(c, t, { progress }) {
+			const base = c.globalAlpha;
+			for (const [i, l] of list.entries()) {
+				const turn = i / list.length * .36, on = smooth(turn, turn + .03, progress - .01) * (1 - smooth(turn + .6, turn + .63, progress));
+				if (on <= 0) continue;
+				const u = t + l.p, fl = .84 + .08 * Math.sin(u * 4.7) + .05 * Math.sin(u * 7.9) + .03 * Math.sin(u * 12.1);
+				c.globalAlpha = base * on * fl; c.drawImage(glow, l.x - 74, l.y - 74);
+				c.globalAlpha = base * on * .5; c.fillStyle = "#ffb050"; c.fillRect(l.x - 9, l.y - 10, 18, 22);
+				c.globalAlpha = base * on;
+				placed(c, l.x, l.y + 4, .1 * Math.sin(u * 1.6), c => {
+					for (const [w, h, col] of [[5, 13 * fl, "#ff9a2e"], [3, 9 * fl, "#fff0b8"]]) {
+						c.fillStyle = col; c.beginPath(); c.moveTo(0, -h); c.bezierCurveTo(w, -h * .4, w, 0, 0, 0); c.bezierCurveTo(-w, 0, -w, -h * .4, 0, -h); c.fill();
+					}
+				});
+			}
+			c.globalAlpha = base;
+		} };
+	}
+
+	/* ---------- Starry night: twinkling stars, a shooting star now and then, and the moon as it is tonight ----------
+	   moon: 0 = new, 0.5 = full. south: seen from the southern half of the world, where it is the other way around */
+	function makeStars() {
+		const lc = still, rnd = seeded(2300), big = [], tints = ["255,255,255", "200,218,255", "255,232,205"];
+		edgeHaze("38,52,120", .42, [60, 60, 60]);
+		const mx = W - 62, my = 62, R = 30, free = p => Math.hypot(p.x - mx, p.y - my) > R + 12;
+		for (let i = Math.round(PERIM * .15); i > 0; i--) {
+			const p = along(rnd() * PERIM, 2 + 72 * Math.pow(rnd(), 1.7));
+			if (free(p)) { lc.fillStyle = `rgba(${tints[i % 3]},${.2 + rnd() * .5})`; lc.beginPath(); lc.arc(p.x, p.y, .5 + rnd() * .8, 0, TAU); lc.fill(); }
+		}
+		for (let i = Math.round(PERIM / 50); i > 0; i--) {
+			const p = along(rnd() * PERIM, 5 + 58 * rnd());
+			if (free(p)) big.push({ x: p.x, y: p.y, r: 1.1 + rnd() * 1.2, p: rnd() * TAU, v: .4 + rnd() * .9, col: `rgb(${tints[i % 3]})` });
+		}
+		const halo = glowSprite("190,205,245", 48), EVERY = 9;		// seconds between shooting stars
+		return { fps: 15, draw(c, t, { moon, south }) {
+			const base = c.globalAlpha;
+			for (const s of big) {
+				const a = .35 + .65 * Math.pow(.5 + .5 * Math.sin(t * s.v + s.p), 2);
+				c.fillStyle = s.col;
+				c.globalAlpha = base * a; c.beginPath(); c.arc(s.x, s.y, s.r, 0, TAU); c.fill();
+				if (s.r > 2) { c.globalAlpha = base * a * .5; c.fillRect(s.x - 7, s.y - .4, 14, .8); c.fillRect(s.x - .4, s.y - 7, .8, 14); }
+			}
+			const u = (t % EVERY) / 1.1;
+			if (u < 1) {		// down one of the sides, and slightly inwards
+				const pick = seeded(Math.floor(t / EVERY) * 7919 % 1000003 + 13); pick();
+				const left = pick() < .5, run = Math.min(420, H * .35), dir = left ? 1 : -1;
+				const x = (left ? 14 : W - 14) + dir * 44 * u, y = 140 + pick() * (H - run - 200) + run * u, tx = x - dir * 14, ty = y - run * .32;
+				const g = c.createLinearGradient(tx, ty, x, y);
+				g.addColorStop(0, "rgba(200,220,255,0)"); g.addColorStop(1, "rgba(255,255,255,.95)");
+				c.globalAlpha = base * Math.sin(u * Math.PI); c.strokeStyle = g; c.lineWidth = 2.4; c.lineCap = "round";
+				c.beginPath(); c.moveTo(tx, ty); c.lineTo(x, y); c.stroke();
+			}
+			// The lit part lies between the round side and an ellipse that moves across the disc
+			const lit = (1 - Math.cos(TAU * moon)) / 2, side = (moon < .5) === !south ? 1 : -1, inner = side * Math.cos(TAU * moon);
+			c.globalAlpha = base * (.25 + .75 * lit); c.drawImage(halo, mx - 48, my - 48);
+			c.globalAlpha = base;
+			c.fillStyle = "#1a1e2a"; c.beginPath(); c.arc(mx, my, R, 0, TAU); c.fill();
+			c.save(); c.beginPath();
+			for (let i = 0; i <= 40; i++) c.lineTo(mx + side * Math.sin(i / 40 * Math.PI) * R, my - Math.cos(i / 40 * Math.PI) * R);
+			for (let i = 40; i >= 0; i--) c.lineTo(mx + inner * Math.sin(i / 40 * Math.PI) * R, my - Math.cos(i / 40 * Math.PI) * R);
+			c.closePath(); c.fillStyle = "#e9e6d8"; c.fill(); c.clip();
+			c.fillStyle = "rgba(120,122,130,.38)";
+			for (const [x, y, r] of [[-9, -9, 9], [4, -13, 6], [10, -4, 5], [-13, 6, 6], [3, 13, 4], [-3, 2, 4]]) { c.beginPath(); c.arc(mx + x, my + y, r, 0, TAU); c.fill(); }
+			c.restore();
+		} };
+	}
+
 	/* ---------- Weather glow, from purple when it is freezing to red when it is hot ---------- */
 	const TEMPS = [[-25, "#d07dff"], [-15, "#947dff"], [-8, "#5490ff"], [0, "#33c6ff"], [5, "#2ee6b8"], [10, "#5fe35f"], [15, "#c3ec3f"], [20, "#ffe033"], [25, "#ffad2e"], [30, "#ff6a3d"], [36, "#ff3d6e"]];
 	function tempColour(v) {
@@ -1231,6 +1549,7 @@ function createBorder(name, still, W, H, options = {}) {
 		garland: makeGarland,
 		candles: makeCandles,
 		valentine: makeValentine,
+		clover: makeClover,
 		midsummer: makeMidsummer,
 		autumn: makeAutumn,
 		halloween: makeHalloween,
@@ -1238,6 +1557,11 @@ function createBorder(name, still, W, H, options = {}) {
 		blossom: () => makeBlossom(options.blossom),
 		fireflies: makeFireflies,
 		newyear: makeNewYear,
+		sunrise: () => makeSun(true),
+		dew: makeDew,
+		sunset: () => makeSun(false),
+		lanterns: makeLanterns,
+		stars: makeStars,
 		weather: makeWeatherGlow
 	};
 	return makers[name]();

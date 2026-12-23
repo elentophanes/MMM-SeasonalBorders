@@ -1,15 +1,21 @@
 /* Which border belongs to which day, and to which part of the day. No drawing code here, so the tests can use this file without a mirror. */
 const BordersCalendar = {
-	names: ["aurora", "frost", "railway", "xmas", "lights", "garland", "candles", "newyear", "valentine", "clover", "blossom", "midsummer", "fireflies", "autumn", "halloween", "spiderweb", "weather", "sunrise", "dew", "sunset", "lanterns", "stars"],
+	names: ["aurora", "frost", "railway", "xmas", "lights", "garland", "candles", "newyear", "valentine", "clover", "blossom", "midsummer", "fireflies", "autumn", "halloween", "spiderweb", "weather", "flags", "fireworks", "harvest", "easter", "sunrise", "dew", "sunset", "lanterns", "stars"],
 
 	// These come for a part of the day, and then the border of the season is back
 	daily: ["sunrise", "dew", "sunset", "lanterns", "stars"],
 	// The borders that share their day with them. The others are for holidays, and stay all day
 	shares: ["frost", "blossom", "fireflies", "autumn", "aurora", "weather"],
 
+	// These two look different in every country. Without a country, or with another one, they are a mix
+	countries: {
+		flags: ["sweden", "norway", "canada", "usa"],
+		fireworks: ["uk", "canada", "usa"]
+	},
+
 	// The first line that fits is used, so special days come before long periods.
-	// from/to: "MM-DD", or "midsummer" (Midsummer Eve) plus or minus a number of days. No dates = all year.
-	// dark: true = only after dark
+	// from/to: "MM-DD", or a moving day (see movingDays) plus or minus a number of days, such as "easter-6". No dates = all year.
+	// dark: true = only after dark. country: for the flags and the fireworks
 	calendars: {
 		"northern hemisphere": [
 			{ border: "garland", from: "12-01", to: "12-13" },
@@ -18,6 +24,7 @@ const BordersCalendar = {
 			{ border: "valentine", from: "02-10", to: "02-14" },	// before frost, which covers the same days
 			{ border: "frost", from: "01-07", to: "02-29" },
 			{ border: "clover", from: "03-13", to: "03-17" },	// until St Patrick's Day
+			{ border: "easter", from: "easter-6", to: "easter+1" },	// Monday to Easter Monday
 			{ border: "blossom", from: "04-01", to: "04-30" },
 			{ border: "midsummer", from: "06-19", to: "06-25" },	// around the longest day
 			{ border: "fireflies", from: "07-01", to: "07-31" },
@@ -35,6 +42,7 @@ const BordersCalendar = {
 			{ border: "fireflies", from: "01-07", to: "01-31" },
 			{ border: "valentine", from: "02-10", to: "02-14" },
 			{ border: "clover", from: "03-13", to: "03-17" },	// until St Patrick's Day. Before autumn, which covers the same days
+			{ border: "easter", from: "easter-6", to: "easter+1" },	// Monday to Easter Monday
 			{ border: "autumn", from: "03-01", to: "05-31" },
 			{ border: "frost", from: "07-07", to: "08-31" },
 			{ border: "blossom", from: "09-15", to: "10-14" },
@@ -43,22 +51,50 @@ const BordersCalendar = {
 			{ border: "aurora", dark: true },
 			{ border: "weather" }
 		],
-		swedish: [
-			{ border: "garland", from: "12-01", to: "12-12" },
-			{ border: "candles", from: "12-13", to: "12-13" },	// Lucia
+		// A later spring and a longer Christmas. Lucia and midsummer come with the holidays of a country
+		nordic: [
+			{ border: "garland", from: "12-01", to: "12-13" },
 			{ border: "newyear", from: "12-31", to: "01-01" },
 			{ border: "xmas", from: "12-14", to: "01-13" },	// until Knut
 			{ border: "valentine", from: "02-10", to: "02-14" },
 			{ border: "frost", from: "01-14", to: "02-29" },
 			{ border: "clover", from: "03-13", to: "03-17" },	// until St Patrick's Day
+			{ border: "easter", from: "easter-6", to: "easter+1" },	// Monday to Easter Monday
 			{ border: "blossom", from: "04-20", to: "05-15" },
-			{ border: "midsummer", from: "midsummer-4", to: "midsummer+2" },	// Monday to Sunday
 			{ border: "fireflies", from: "07-01", to: "07-31" },
 			{ border: "spiderweb", from: "10-18", to: "10-24" },
 			{ border: "halloween", from: "10-25", to: "10-31" },
 			{ border: "autumn", from: "09-01", to: "11-30" },
 			{ border: "aurora", dark: true },
 			{ border: "weather" }
+		]
+		// "swedish" is added at the end of this file
+	},
+
+	// The days of one country. They go before the calendar
+	holidays: {
+		canada: [
+			{ border: "fireworks", country: "canada", from: "07-01", to: "07-01", dark: true },	// Canada Day
+			{ border: "flags", country: "canada", from: "07-01", to: "07-01" },
+			{ border: "harvest", from: "thanksgiving-canada-6", to: "thanksgiving-canada" }
+		],
+		norway: [
+			{ border: "flags", country: "norway", from: "05-17", to: "05-17" },	// Constitution Day
+			{ border: "midsummer", from: "06-19", to: "06-25" },	// around Sankthans, 23 June
+			{ border: "candles", from: "12-13", to: "12-13" }	// Lucia
+		],
+		sweden: [
+			{ border: "flags", country: "sweden", from: "06-06", to: "06-06" },	// National Day
+			{ border: "midsummer", from: "midsummer-4", to: "midsummer+2" },	// Monday to Sunday
+			{ border: "candles", from: "12-13", to: "12-13" }	// Lucia
+		],
+		uk: [
+			{ border: "fireworks", country: "uk", from: "11-05", to: "11-05", dark: true }	// Bonfire Night
+		],
+		usa: [
+			{ border: "fireworks", country: "usa", from: "07-04", to: "07-04", dark: true },	// Independence Day
+			{ border: "flags", country: "usa", from: "07-04", to: "07-04" },
+			{ border: "harvest", from: "thanksgiving-usa-6", to: "thanksgiving-usa" }
 		]
 	},
 
@@ -79,6 +115,31 @@ const BordersCalendar = {
 		return new Date(year, 5, 19 + (5 - weekday + 7) % 7);
 	},
 
+	// Easter Sunday in the Gregorian calendar, by the method of Meeus, Jones and Butcher
+	easterSunday (year) {
+		const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+		const g = Math.floor((8 * b + 13) / 25);
+		const h = (19 * a + b - Math.floor(b / 4) - g + 15) % 30;	// days from 21 March to the full moon
+		const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7;	// and on to the Sunday
+		const m = Math.floor((a + 11 * h + 22 * l) / 451);
+		const n = h + l - 7 * m + 114;
+		return new Date(year, Math.floor(n / 31) - 1, n % 31 + 1);
+	},
+
+	// Such as the 4th Thursday of November. month counts from 0, and weekday from 0 = Sunday
+	nthWeekday (year, month, weekday, n) {
+		const first = new Date(year, month, 1).getDay();
+		return new Date(year, month, 1 + (weekday - first + 7) % 7 + 7 * (n - 1));
+	},
+
+	// The days that move from year to year, as they are written in a calendar
+	movingDays: {
+		midsummer: (year) => BordersCalendar.midsummerEve(year),
+		easter: (year) => BordersCalendar.easterSunday(year),
+		"thanksgiving-canada": (year) => BordersCalendar.nthWeekday(year, 9, 1, 2),	// the 2nd Monday of October
+		"thanksgiving-usa": (year) => BordersCalendar.nthWeekday(year, 10, 4, 4)	// the 4th Thursday of November
+	},
+
 	// "12-13" or "midsummer-4" to a day number, or null if it can't be read
 	parseDay (text, year) {
 		const fixed = (/^(\d\d)-(\d\d)$/).exec(text);
@@ -86,10 +147,10 @@ const BordersCalendar = {
 			const [month, day] = [Number(fixed[1]), Number(fixed[2])];
 			return month >= 1 && month <= 12 && day >= 1 && day <= 31 ? month * 100 + day : null;
 		}
-		const moving = (/^midsummer([+-]\d+)?$/).exec(text);
-		if (!moving) return null;
-		const date = this.midsummerEve(year);
-		date.setDate(date.getDate() + Number(moving[1] ?? 0));	// a ?? b: b when a is missing
+		const moving = (/^([a-z-]*[a-z])([+-]\d+)?$/).exec(text);
+		if (!moving || !Object.hasOwn(this.movingDays, moving[1])) return null;
+		const date = this.movingDays[moving[1]](year);
+		date.setDate(date.getDate() + Number(moving[2] ?? 0));	// a ?? b: b when a is missing
 		return this.dayNumber(date);
 	},
 
@@ -115,6 +176,8 @@ const BordersCalendar = {
 			if (text !== undefined && this.parseDay(text, 2000) === null) return `can't read the date "${text}"`;
 		}
 		if (entry.dark && !hasPlace) return "dark needs lat and lon";
+		const countries = this.countries[entry.border];
+		if (entry.country !== undefined && !countries?.includes(entry.country)) return `no country "${entry.country}" for the border "${entry.border}"${countries ? `, only ${countries.join(", ")}` : ""}`;
 		return null;
 	},
 
@@ -203,21 +266,26 @@ const BordersCalendar = {
 		return found;
 	},
 
-	// Every border once, for the demo, and the train both without and with presents
+	// Every border once, for the demo, but the train both without and with presents, and the flags and fireworks of every country
 	demoList () {
-		return this.names.flatMap((border) => (border === "railway" ? [false, true] : [false]).map((presents) => ({ border, presents })));
+		return this.names.flatMap((border) => {
+			if (border === "railway") return [false, true].map((presents) => ({ border, presents }));
+			return this.countries[border]?.map((country) => ({ border, country, presents: false })) ?? [{ border, presents: false }];
+		});
 	},
 
-	// The border for this moment: { border, presents }, and start and end for the daily ones that have them.
+	// The border for this moment: { border, presents }, a country for the flags and fireworks, and start and end for the daily ones that have them.
 	// The train carries presents on train days and in December. Without "daily" there are only seasons
 	pick (date, { schedule, trainDays = [], lat, lon, daily = null }) {
 		if (trainDays.includes(this.dayNumber(date))) return { border: "railway", presents: true };
 		const entry = schedule.find((line) => this.fits(line, date) && (!line.dark || this.isDark(date, lat, lon)));
 		const season = entry?.border ?? "none";
 		const isShared = daily && (daily.during === "all" ? season !== "none" : daily.during === "seasons" && this.shares.includes(season));
-		return { border: season, presents: date.getMonth() === 11, ...(isShared ? this.pickDaily(date, season, { daily, lat, lon }) : null) };
+		const found = isShared ? this.pickDaily(date, season, { daily, lat, lon }) : null;
+		return { border: season, presents: date.getMonth() === 11, ...(entry?.country && !found ? { country: entry.country } : null), ...found };
 	}
 };
+BordersCalendar.calendars.swedish = [...BordersCalendar.holidays.sweden, ...BordersCalendar.calendars.nordic];
 
 // The tests load this file with require(); on the mirror page there is no "module"
 if (typeof module !== "undefined") module.exports = BordersCalendar;

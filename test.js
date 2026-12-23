@@ -5,7 +5,7 @@ const Calendar = require("./borders-calendar.js");
 
 // At noon, on a longitude that suits the computer's own time zone, so it is daylight wherever the tests run
 const lon = -new Date(2027, 0, 1).getTimezoneOffset() / 4;
-const place = { "northern hemisphere": { lat: 51.48, lon }, "southern hemisphere": { lat: -33.87, lon }, swedish: { lat: 59, lon } };
+const place = { "northern hemisphere": { lat: 51.48, lon }, "southern hemisphere": { lat: -33.87, lon }, swedish: { lat: 59, lon }, nordic: { lat: 59, lon } };
 const settings = (name) => ({ schedule: Calendar.calendars[name], trainDays: [], ...place[name] });
 const check = (name, expected) => {
 	for (const [month, day, border] of expected) {
@@ -22,7 +22,7 @@ test("the northern calendar, at the first and last day of every period", () => {
 	check("northern hemisphere", [
 		[12, 1, "garland"], [12, 13, "garland"], [12, 14, "xmas"], [12, 30, "xmas"], [12, 31, "newyear"], [1, 1, "newyear"], [1, 2, "xmas"], [1, 6, "xmas"],
 		[1, 7, "frost"], [2, 9, "frost"], [2, 10, "valentine"], [2, 14, "valentine"], [2, 15, "frost"], [2, 28, "frost"],
-		[3, 1, "weather"], [3, 12, "weather"], [3, 13, "clover"], [3, 17, "clover"], [3, 18, "weather"], [3, 31, "weather"], [4, 1, "blossom"], [4, 30, "blossom"], [5, 1, "weather"],
+		[3, 1, "weather"], [3, 12, "weather"], [3, 13, "clover"], [3, 17, "clover"], [3, 18, "weather"], [3, 21, "weather"], [3, 22, "easter"], [3, 29, "easter"], [3, 30, "weather"], [3, 31, "weather"], [4, 1, "blossom"], [4, 30, "blossom"], [5, 1, "weather"],
 		[6, 18, "weather"], [6, 19, "midsummer"], [6, 25, "midsummer"], [6, 26, "weather"], [7, 1, "fireflies"], [7, 31, "fireflies"], [8, 1, "weather"],
 		[8, 31, "weather"], [9, 1, "autumn"], [10, 17, "autumn"], [10, 18, "spiderweb"], [10, 24, "spiderweb"], [10, 25, "halloween"], [10, 31, "halloween"],
 		[11, 1, "autumn"], [11, 30, "autumn"]
@@ -33,7 +33,7 @@ test("the northern calendar, at the first and last day of every period", () => {
 test("the southern calendar, at the first and last day of every period", () => {
 	check("southern hemisphere", [
 		[12, 1, "garland"], [12, 13, "garland"], [12, 14, "xmas"], [12, 31, "newyear"], [1, 1, "newyear"], [1, 6, "xmas"], [1, 7, "fireflies"], [1, 31, "fireflies"], [2, 1, "weather"],
-		[2, 10, "valentine"], [2, 14, "valentine"], [2, 15, "weather"], [3, 1, "autumn"], [3, 12, "autumn"], [3, 13, "clover"], [3, 17, "clover"], [3, 18, "autumn"], [5, 31, "autumn"], [6, 1, "weather"],
+		[2, 10, "valentine"], [2, 14, "valentine"], [2, 15, "weather"], [3, 1, "autumn"], [3, 12, "autumn"], [3, 13, "clover"], [3, 17, "clover"], [3, 18, "autumn"], [3, 21, "autumn"], [3, 22, "easter"], [3, 29, "easter"], [3, 30, "autumn"], [5, 31, "autumn"], [6, 1, "weather"],
 		[7, 6, "weather"], [7, 7, "frost"], [8, 31, "frost"], [9, 1, "weather"], [9, 15, "blossom"], [10, 14, "blossom"], [10, 15, "weather"], [10, 17, "weather"], [10, 18, "spiderweb"], [10, 24, "spiderweb"], [10, 25, "halloween"], [10, 31, "halloween"], [11, 1, "weather"]
 	]);
 });
@@ -53,12 +53,62 @@ test("the Swedish calendar, at the first and last day of every period", () => {
 	check("swedish", [
 		[12, 1, "garland"], [12, 12, "garland"], [12, 13, "candles"], [12, 14, "xmas"], [12, 30, "xmas"], [12, 31, "newyear"],
 		[1, 1, "newyear"], [1, 2, "xmas"], [1, 13, "xmas"], [1, 14, "frost"], [2, 9, "frost"],
-		[2, 10, "valentine"], [2, 14, "valentine"], [2, 15, "frost"], [2, 28, "frost"], [3, 1, "weather"], [3, 12, "weather"], [3, 13, "clover"], [3, 17, "clover"], [3, 18, "weather"],
-		[4, 19, "weather"], [4, 20, "blossom"], [5, 15, "blossom"], [5, 16, "weather"],
+		[2, 10, "valentine"], [2, 14, "valentine"], [2, 15, "frost"], [2, 28, "frost"], [3, 1, "weather"], [3, 12, "weather"], [3, 13, "clover"], [3, 17, "clover"], [3, 18, "weather"], [3, 22, "easter"], [3, 29, "easter"], [3, 30, "weather"],
+		[4, 19, "weather"], [4, 20, "blossom"], [5, 15, "blossom"], [5, 16, "weather"], [6, 5, "weather"], [6, 6, "flags"], [6, 7, "weather"],
 		[6, 20, "weather"], [6, 21, "midsummer"], [6, 25, "midsummer"], [6, 27, "midsummer"], [6, 28, "weather"], [7, 1, "fireflies"], [7, 31, "fireflies"], [8, 1, "weather"],
 		[8, 31, "weather"], [9, 1, "autumn"], [10, 17, "autumn"], [10, 18, "spiderweb"], [10, 24, "spiderweb"], [10, 25, "halloween"], [10, 31, "halloween"],
 		[11, 1, "autumn"], [11, 30, "autumn"]
 	]);
+});
+
+test("the moving days", () => {
+	const check = (name, days) => {
+		for (const [year, day] of Object.entries(days)) assert.equal(Calendar.parseDay(name, Number(year)), day, `${name} ${year}`);
+	};
+	check("easter", { 2024: 331, 2025: 420, 2026: 405, 2027: 328, 2028: 416, 2038: 425, 2285: 322 });	// the last two are the latest and the earliest there can be
+	check("thanksgiving-usa", { 2024: 1128, 2026: 1126, 2027: 1125, 2028: 1123, 2029: 1122 });
+	check("thanksgiving-canada", { 2024: 1014, 2026: 1012, 2027: 1011, 2028: 1009, 2029: 1008 });
+	assert.equal(Calendar.parseDay("easter-6", 2027), 322);
+	assert.equal(Calendar.parseDay("easter+4", 2027), 401);
+	assert.equal(Calendar.parseDay("thanksgiving-usa-6", 2027), 1119);
+	for (const wrong of ["easter-", "Easter", "thanksgiving", "christmas", "constructor", "easter 6", "-6"]) assert.equal(Calendar.parseDay(wrong, 2027), null, wrong);
+});
+
+// The calendar of a place, with the holidays of a country before it
+const withHolidays = (country, name) => ({ ...settings(name), schedule: [...Calendar.holidays[country], ...Calendar.calendars[name]] });
+
+test("the holidays of every country, at the first and last day", () => {
+	const days = {
+		canada: [[6, 30, "weather"], [7, 1, "flags"], [7, 2, "fireflies"], [10, 4, "autumn"], [10, 5, "harvest"], [10, 11, "harvest"], [10, 12, "autumn"]],
+		norway: [[5, 16, "weather"], [5, 17, "flags"], [5, 18, "weather"], [6, 18, "weather"], [6, 19, "midsummer"], [6, 25, "midsummer"], [6, 26, "weather"], [12, 12, "garland"], [12, 13, "candles"], [12, 14, "xmas"]],
+		sweden: [[6, 5, "weather"], [6, 6, "flags"], [6, 7, "weather"], [6, 21, "midsummer"], [6, 27, "midsummer"], [12, 13, "candles"]],
+		uk: [[11, 4, "autumn"], [11, 5, "autumn"], [11, 6, "autumn"]],	// only fireworks, after dark
+		usa: [[7, 3, "fireflies"], [7, 4, "flags"], [7, 5, "fireflies"], [11, 18, "autumn"], [11, 19, "harvest"], [11, 25, "harvest"], [11, 26, "autumn"]]
+	};
+	assert.deepEqual(Object.keys(days), Object.keys(Calendar.holidays));
+	for (const [country, list] of Object.entries(days)) {
+		const calendar = withHolidays(country, ["norway", "sweden"].includes(country) ? "nordic" : "northern hemisphere");
+		for (const [month, day, border] of list) {
+			const found = Calendar.pick(new Date(2027, month - 1, day, 12), calendar);
+			assert.equal(found.border, border, `${country}, day ${day} of month ${month}`);
+			assert.equal(found.country, border === "flags" ? country : undefined);
+		}
+	}
+});
+
+test("fireworks after dark, with the flags or the season before it", () => {
+	// In the computer's own time, on a longitude that suits it
+	const uk = (day, hour) => Calendar.pick(new Date(2027, 10, day, hour), withHolidays("uk", "northern hemisphere"));
+	assert.deepEqual(uk(5, 14), { border: "autumn", presents: false });
+	assert.deepEqual(uk(5, 20), { border: "fireworks", presents: false, country: "uk" });
+	assert.deepEqual(uk(6, 20), { border: "autumn", presents: false });
+	const usa = { ...withHolidays("usa", "northern hemisphere"), lat: 40 };
+	assert.deepEqual(Calendar.pick(new Date(2027, 6, 4, 12), usa), { border: "flags", presents: false, country: "usa" });
+	assert.deepEqual(Calendar.pick(new Date(2027, 6, 4, 23), usa), { border: "fireworks", presents: false, country: "usa" });
+	// A daily border that takes over has no country
+	const all = { ...usa, daily: { during: "all", borders: ["lanterns"], bedtime: 1350 } };
+	assert.equal(Calendar.pick(new Date(2027, 6, 4, 23, 0), all).country, undefined);
+	assert.equal(Calendar.pick(new Date(2027, 6, 4, 23, 0), all).border, "lanterns");
 });
 
 test("every day of ten years has a border", () => {
@@ -106,20 +156,25 @@ test("train days", () => {
 	assert.deepEqual(Calendar.pick(new Date(2027, 0, 5), birthday), { border: "xmas", presents: false });
 });
 
-test("the demo shows every border, and the train twice", () => {
+test("the demo shows every border, the train twice, and the flags and fireworks of every country", () => {
 	const list = Calendar.demoList();
 	assert.deepEqual([...new Set(list.map((entry) => entry.border))], Calendar.names);
-	assert.equal(list.length, Calendar.names.length + 1);
+	for (const [border, countries] of Object.entries(Calendar.countries)) assert.deepEqual(list.filter((entry) => entry.border === border).map((entry) => entry.country), countries);
+	const extra = Object.values(Calendar.countries).flat().length - Object.keys(Calendar.countries).length;
+	assert.equal(list.length, Calendar.names.length + 1 + extra);
 	assert.deepEqual(list.filter((entry) => entry.border === "railway").map((entry) => entry.presents), [false, true]);
 });
 
 test("mistakes in the schedule are found", () => {
-	for (const entry of Object.values(Calendar.calendars).flat()) assert.equal(Calendar.problem(entry, true), null);
+	for (const entry of [...Object.values(Calendar.calendars), ...Object.values(Calendar.holidays)].flat()) assert.equal(Calendar.problem(entry, true), null);
 	assert.match(Calendar.problem({ border: "frots" }, true), /unknown border/);
 	assert.match(Calendar.problem({ border: "frost", from: "01-01" }, true), /together/);
 	assert.match(Calendar.problem({ border: "frost", from: "1 Jan", to: "01-31" }, true), /can't read/);
 	assert.match(Calendar.problem({ border: "aurora", dark: true }, false), /lat and lon/);
 	assert.match(Calendar.problem(undefined, true), /unknown border/);
+	assert.match(Calendar.problem({ border: "flags", country: "uk" }, true), /no country "uk".*only sweden/);
+	assert.match(Calendar.problem({ border: "frost", country: "usa" }, true), /no country "usa"/);
+	assert.equal(Calendar.problem({ border: "flags" }, true), null);
 });
 
 const daily = { during: "seasons", borders: Calendar.daily, bedtime: 1350 };	// 22:30

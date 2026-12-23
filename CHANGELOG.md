@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0 (not released yet)
+
+- Four new borders, which makes twenty-six: `flags`, `fireworks`, `harvest` and `easter`
+- New setting `holidays`, for the days of Canada, Norway, Sweden, the UK and the USA, and for your own days. You no longer have to
+  copy the whole calendar to add one day
+- `easter` is in all the calendars, from the Monday before Easter to Easter Monday. If you use a built-in calendar, these days change by themselves
+- New calendar `nordic`, with a later spring and a longer Christmas. `swedish` is the same with the holidays of Sweden, and now has flags on 6 June
+- Your own calendar can use `easter`, `thanksgiving-usa` and `thanksgiving-canada`, as it could with `midsummer`
+
 ## 1.2.0 (2026-12-23)
 
 - `clover`, for St Patrick's Day, 13–17 March in all three calendars. Its four-leaf clovers light up in gold

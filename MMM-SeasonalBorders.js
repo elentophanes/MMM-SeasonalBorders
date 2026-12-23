@@ -3,7 +3,8 @@
 
 Module.register("MMM-SeasonalBorders", {
 	defaults: {
-		calendar: "auto",	// "northern hemisphere", "southern hemisphere" or "swedish". "auto" = one of the hemispheres, from lat
+		calendar: "auto",	// "northern hemisphere", "southern hemisphere", "nordic" or "swedish". "auto" = one of the hemispheres, from lat
+		holidays: [],	// the days of a country, such as "uk" or ["usa", "canada"], and your own days, see the README
 		schedule: null,	// your own calendar, see the README. It replaces the one above
 		trainDays: [],	// days with the train and presents: "MM-DD", or a MMM-ModuleScheduler schedule
 		lat: null,	// where the mirror is, to know when it is dark
@@ -44,9 +45,10 @@ Module.register("MMM-SeasonalBorders", {
 		}
 		const hasPlace = Number.isFinite(lat) && Number.isFinite(lon);
 		this.calendar = { lat, lon };
-		this.calendar.schedule = (schedule ?? BordersCalendar.calendars[name]).filter((entry) => {
-			if (!schedule && entry.dark && !hasPlace) {
-				Log.info("[MMM-SeasonalBorders] No aurora, because lat and lon are not set.");
+		const own = [...[this.config.holidays].flat(), ...(schedule ?? [])];	// written by the user, so mistakes are errors
+		this.calendar.schedule = [...this.holidayLines(), ...(schedule ?? BordersCalendar.calendars[name])].filter((entry) => {
+			if (!own.includes(entry) && entry.dark && !hasPlace) {
+				Log.info(`[MMM-SeasonalBorders] No ${entry.border}, because lat and lon are not set.`);
 				return false;
 			}
 			const problem = BordersCalendar.problem(entry, hasPlace);
@@ -73,6 +75,18 @@ Module.register("MMM-SeasonalBorders", {
 		window.addEventListener("resize", () => {
 			clearTimeout(this.resizeTimer);
 			this.resizeTimer = setTimeout(() => this.build(), 300);
+		});
+	},
+
+	// The setting "holidays" as lines of a calendar. A text is a country, and anything else is a line already
+	holidayLines () {
+		const { holidays } = BordersCalendar;
+		return [this.config.holidays ?? []].flat().flatMap((item) => {
+			if (typeof item !== "string") return [item];
+			const country = item.trim().toLowerCase();
+			if (Object.hasOwn(holidays, country)) return holidays[country];
+			Log.error(`[MMM-SeasonalBorders] Unknown holidays "${item}". Use one or more of: ${Object.keys(holidays).join(", ")}.`);
+			return [];
 		});
 	},
 
@@ -122,7 +136,7 @@ Module.register("MMM-SeasonalBorders", {
 				Log.warn(`[MMM-SeasonalBorders] SEASONAL_BORDER_SET with an unknown border: ${payload?.border}`);
 				return;
 			}
-			this.override = { border: payload.border, presents: payload.presents };
+			this.override = { border: payload.border, presents: payload.presents, country: payload.country };
 			clearTimeout(this.overrideTimer);
 			if (payload.minutes > 0) {
 				const length = payload.minutes * 60 * 1000;
@@ -186,23 +200,27 @@ Module.register("MMM-SeasonalBorders", {
 		if (!this.wrapper) return;
 		const wanted = BordersCalendar.pick(this.now(), this.calendar);
 		// A border that is chosen by hand has no start and end, unless it came with a number of minutes. See progress()
-		if (this.config.border || this.demo || this.override) delete wanted.start;
+		if (this.config.border || this.demo || this.override) {
+			delete wanted.start;
+			delete wanted.country;
+		}
 		if (this.config.border) wanted.border = this.config.border;
 		if (this.demo) Object.assign(wanted, this.demo.list[this.demo.index]);
 		if (this.override) {
 			wanted.border = this.override.border;
 			wanted.presents = this.override.presents ?? wanted.presents;
+			wanted.country = this.override.country;
 			wanted.start = this.override.start;
 			wanted.end = this.override.end;
 		}
 		// Presents only make a difference to the train. The same daily border can come again with other times
-		if (this.shown?.border === wanted.border && this.shown.start === wanted.start && (wanted.border !== "railway" || this.shown.presents === wanted.presents)) {
+		if (this.shown?.border === wanted.border && this.shown.country === wanted.country && this.shown.start === wanted.start && (wanted.border !== "railway" || this.shown.presents === wanted.presents)) {
 			this.showLabel();	// the demo may have started or stopped on this same border
 			return;
 		}
 		const wasEmpty = !this.shown || this.shown.border === "none";
 		this.shown = wanted;
-		Log.info(`[MMM-SeasonalBorders] Border: ${wanted.border}`);
+		Log.info(`[MMM-SeasonalBorders] Border: ${wanted.border}${wanted.country ? ` ${wanted.country}` : ""}`);
 		this.wrapper.style.opacity = 0;
 		clearTimeout(this.fadeTimer);
 		this.fadeTimer = setTimeout(() => this.build(), wasEmpty ? 50 : this.config.fadeTime);
@@ -210,9 +228,9 @@ Module.register("MMM-SeasonalBorders", {
 
 	// In the demo: number and name, such as "3/13 railway". Otherwise empty, and then the CSS hides it
 	showLabel () {
-		const { border, presents } = this.shown;
+		const { border, presents, country } = this.shown;
 		this.label.textContent = this.demo && !this.override
-			? `${this.demo.index + 1}/${this.demo.list.length} ${border}${border === "railway" && presents ? " with presents" : ""}`
+			? `${this.demo.index + 1}/${this.demo.list.length} ${border}${country ? ` ${country}` : ""}${border === "railway" && presents ? " with presents" : ""}`
 			: "";
 	},
 
@@ -261,7 +279,7 @@ Module.register("MMM-SeasonalBorders", {
 				settings.demo = { hold: time * 0.15, thaw: Math.min(10, time * 0.35) };
 			}
 		}
-		this.painter = createBorder(this.shown.border, this.still.getContext("2d"), width, height, { frost, spiderweb, blossom });
+		this.painter = createBorder(this.shown.border, this.still.getContext("2d"), width, height, { frost, spiderweb, blossom, country: this.shown.country });
 		this.wrapper.style.opacity = this.config.brightness;
 		this.play();
 	},

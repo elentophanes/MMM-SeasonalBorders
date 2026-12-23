@@ -4,6 +4,7 @@
      Frost: ?border=frost&mode=temperature&growTime=10  or  ?border=frost&mode=regrow&regrowMinutes=1
      Spiderwebs and blossom: ?border=spiderweb&mode=once&growTime=60
      Calendar: ?calendar=southern hemisphere  or  ?calendar=swedish
+     Holidays: ?holidays=usa&testDate=2027-07-04T22:30  or  ?holidays=uk,norway&testDate=2027-05-17
      Daily borders: ?testDate=2027-10-10T21:45  or  ?daily=all&testDate=2027-12-24T21:45  or  ?daily=never
      The place is Greenwich, unless the address has another one: ?lat=40&lon=-75 -->
 <html lang="en">
@@ -44,6 +45,7 @@
 	const settings = Object.fromEntries(new URLSearchParams(location.search));
 	for (const key of ["lat", "lon", "brightness", "renderScale", "maxFps", "fadeTime", "demo"]) if (key in settings) settings[key] = Number(settings[key]);
 	if (settings.trainDays) settings.trainDays = [settings.trainDays];
+	if (settings.holidays) settings.holidays = settings.holidays.split(",");
 	settings.frost = { mode: "cycle", growTime: 20 };	// shorter than on a mirror, to see it grow and melt soon
 	for (const key of ["mode", "growTime", "regrowMinutes"]) if (key in settings) settings.frost[key] = settings[key];
 	settings.spiderweb = { ...settings.frost };
@@ -84,8 +86,11 @@
 	};
 	add("calendar", () => mirrorModule.notificationReceived("SEASONAL_BORDER_RESET"));
 	add("demo", () => mirrorModule.notificationReceived("SEASONAL_BORDER_DEMO", { seconds: 12 }));
-	for (const border of [...BordersCalendar.names, "none"]) add(border, () => mirrorModule.notificationReceived("SEASONAL_BORDER_SET", { border }));
-	setInterval(() => { document.getElementById("status").textContent = `Now: ${mirrorModule.shown?.border}`; }, 250);
+	const label = ({ border, country }) => (country ? `${border} ${country}` : border);
+	for (const entry of [...BordersCalendar.demoList().filter((item) => !item.presents), { border: "none" }]) {
+		add(label(entry), () => mirrorModule.notificationReceived("SEASONAL_BORDER_SET", { border: entry.border, country: entry.country }));
+	}
+	setInterval(() => { document.getElementById("status").textContent = `Now: ${label(mirrorModule.shown ?? {})}`; }, 250);
 </script>
 </body>
 </html>

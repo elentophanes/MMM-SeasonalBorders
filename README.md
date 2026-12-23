@@ -49,7 +49,7 @@ In the colours of four countries, or in many colours for your own parties. The U
 Everything is drawn by the module itself. It needs no API key, no internet and no packages.
 
 This is a hobby project, without promised support. It runs on a Raspberry Pi 4 with MagicMirror
-2.30, and has been tested with MagicMirror 2.38 in a browser on a PC.
+2.38, and ran there with 2.30 before that.
 
 ## Try it first
 
@@ -327,6 +327,10 @@ notification_schedule: [
 | `MMM-SeasonalBorders.js` | Settings, fading and animation |
 | `preview.html` | The test page, see "Try it first" |
 | `test.js` | Tests for the calendars |
+| `screenshot.png` | The picture for MagicMirror's module list |
+| `demo.gif` | An older animation, kept because the forum post links to it. Don't remove or rename it |
+
+The other pictures are in [MMM-SeasonalBorders-media](https://github.com/elentophanes/MMM-SeasonalBorders-media).
 
 Run the tests with `node --test test.js`.
 

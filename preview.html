@@ -25,7 +25,7 @@
 	<div id="help">Choose a border, or "demo" to see them all in turn. "calendar" shows today's border.<br>Press F11 for full screen. The temperature changes the "weather" border, and the frost in the mode "temperature".</div>
 	<div id="buttons"></div>
 	<label>Temperature <input type="range" id="temperature" min="-25" max="36" value="4"> <output id="value">4°</output></label>
-	<label>Frost mode <select id="frost"><option>once</option><option>regrow</option><option>temperature</option><option>cycle</option></select></label>
+	<label>Mode for frost, spiderweb and blossom <select id="mode"><option>once</option><option>regrow</option><option>cycle</option><option value="temperature">temperature (frost only)</option></select></label>
 	<div id="status"></div>
 </div>
 <div class="module MMM-SeasonalBorders" id="region"></div>
@@ -61,12 +61,16 @@
 	sendTemperature();
 	mirrorModule.notificationReceived("WEATHER_UPDATED", { currentWeather: null });	// as the forecast entries do
 
-	const frostMode = document.getElementById("frost");
-	frostMode.value = mirrorModule.frost.mode;
-	frostMode.onchange = () => {
-		mirrorModule.frost.mode = frostMode.value;
-		mirrorModule.notificationReceived("SEASONAL_BORDER_SET", { border: "frost" });
-		mirrorModule.build();	// start again, also when the frost was already there
+	const growing = ["frost", "spiderweb", "blossom"], mode = document.getElementById("mode");
+	mode.value = mirrorModule.frost.mode;
+	mode.onchange = () => {
+		const frostOnly = mode.value === "temperature";
+		for (const name of frostOnly ? ["frost"] : growing) mirrorModule[name].mode = mode.value;
+		// Stay at the border on the screen if it has this mode, otherwise show the frost
+		const shown = mirrorModule.shown?.border;
+		const border = !frostOnly && growing.includes(shown) ? shown : "frost";
+		mirrorModule.notificationReceived("SEASONAL_BORDER_SET", { border });
+		mirrorModule.build();	// start again, also when the border was already there
 	};
 
 	const add = (text, action) => {

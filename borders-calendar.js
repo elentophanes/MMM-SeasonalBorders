@@ -1,6 +1,6 @@
 /* Which border belongs to which day. No drawing code here, so the tests can use this file without a mirror. */
 const BordersCalendar = {
-	names: ["aurora", "frost", "railway", "xmas", "lights", "garland", "candles", "valentine", "midsummer", "autumn", "halloween", "weather"],
+	names: ["aurora", "frost", "railway", "xmas", "lights", "garland", "candles", "valentine", "midsummer", "autumn", "halloween", "spiderweb", "weather"],
 
 	// The first line that fits is used, so special days come before long periods.
 	// from/to: "MM-DD", or "midsummer" (Midsummer Eve) plus or minus a number of days. No dates = all year.
@@ -12,6 +12,7 @@ const BordersCalendar = {
 			{ border: "valentine", from: "02-10", to: "02-14" },	// before frost, which covers the same days
 			{ border: "frost", from: "01-07", to: "02-29" },
 			{ border: "midsummer", from: "06-19", to: "06-25" },	// around the longest day
+			{ border: "spiderweb", from: "10-18", to: "10-24" },
 			{ border: "halloween", from: "10-25", to: "10-31" },
 			{ border: "autumn", from: "09-01", to: "11-30" },
 			{ border: "aurora", dark: true },
@@ -24,6 +25,7 @@ const BordersCalendar = {
 			{ border: "valentine", from: "02-10", to: "02-14" },
 			{ border: "autumn", from: "03-01", to: "05-31" },
 			{ border: "frost", from: "07-07", to: "08-31" },
+			{ border: "spiderweb", from: "10-18", to: "10-24" },
 			{ border: "halloween", from: "10-25", to: "10-31" },
 			{ border: "aurora", dark: true },
 			{ border: "weather" }
@@ -35,6 +37,7 @@ const BordersCalendar = {
 			{ border: "valentine", from: "02-10", to: "02-14" },
 			{ border: "frost", from: "01-14", to: "02-29" },
 			{ border: "midsummer", from: "midsummer-4", to: "midsummer+2" },	// Monday to Sunday
+			{ border: "spiderweb", from: "10-18", to: "10-24" },
 			{ border: "halloween", from: "10-25", to: "10-31" },
 			{ border: "autumn", from: "09-01", to: "11-30" },
 			{ border: "aurora", dark: true },

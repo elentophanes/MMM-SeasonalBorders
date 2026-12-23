@@ -6,9 +6,9 @@ cobwebs, aurora and more.
 
 ![The borders in motion, one after the other](demo.gif)
 
-The frost is sped up here: on the mirror it grows in 50 seconds and stays for an hour. All twelve borders side by side:
+The frost and the spiderwebs are sped up here: on the mirror they grow in 50 seconds and stay for an hour. All thirteen borders side by side:
 
-![All twelve borders: xmas, lights, garland, candles, frost, valentine, midsummer, autumn, halloween, railway, aurora and weather](screenshot.png)
+![All thirteen borders: xmas, lights, garland, candles, frost, valentine, midsummer, autumn, spiderweb, halloween, railway, aurora and weather](screenshot.png)
 
 Everything is drawn by the module itself. It needs no API key, no internet and no packages.
 
@@ -63,6 +63,7 @@ All of them are optional.
 | `schedule` | none | Your own calendar, see below |
 | `trainDays` | `[]` | Days with the `railway` border and presents on the wagons, such as birthdays: `["03-07"]` is 7 March |
 | `frost` | see below | How the frost grows |
+| `spiderweb` | see below | How the spiderwebs grow |
 | `border` | `null` | Always show this border |
 | `demo` | `0` | Seconds per border: shows them all in turn, see below. `0` = off |
 | `testDate` | `null` | Pretend it is this moment: `"2027-10-31"` or `"2027-04-10T22:30"` |
@@ -88,6 +89,7 @@ The first line that fits today is used, and `trainDays` go before all of them.
 | `valentine`: roses and hearts | 10–14 February | 10–14 February | 10–14 February |
 | `frost` | 7 January – end of February | 7 July – 31 August | 14 January – end of February |
 | `midsummer`: leaves and flowers | 19–25 June | | The week of Midsummer Eve |
+| `spiderweb` | 18–24 October | 18–24 October | 18–24 October |
 | `halloween` | 25–31 October | 25–31 October | 25–31 October |
 | `autumn` | September – November | March – May | September – November |
 | `aurora` | Other days, after dark | Other days, after dark | Other days, after dark |
@@ -129,6 +131,15 @@ frost: { mode: "regrow", growTime: 50, regrowMinutes: 60 },
 
 `growTime` is in seconds, at least 5. Settings you leave out keep the values above. `"temperature"` needs the
 built-in `weather` module (`type: "current"`); without it, the frost is thick.
+
+## Spiderwebs
+
+```js
+spiderweb: { mode: "regrow", growTime: 50, regrowMinutes: 60 },
+```
+
+Spiders spin webs all around the mirror, thread by thread. The settings work as for the frost, with the modes `"once"`,
+`"regrow"` and `"cycle"`. Instead of melting, the threads break, and then the spiders start again in a new pattern.
 
 ## Demo: see all the borders on the mirror
 

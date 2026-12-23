@@ -329,6 +329,19 @@ function createBorder(name, still, W, H, options = {}) {
 		}
 	}
 
+	// A spider, seen from above. Its head points down when the angle is 0
+	function spider(c, x, y, ang, t) {
+		placed(c, x, y, ang, c => {
+			c.strokeStyle = "#a58fc4"; c.lineWidth = 1.5;
+			for (const d of [-1, 1]) for (let i = 0; i < 4; i++) {
+				const k = (i - 1.5) * 4.5 + Math.sin(t * 3 + i) * .8;
+				c.beginPath(); c.moveTo(0, 0); c.lineTo(d * 8, k - 3); c.lineTo(d * 12, k + 4); c.stroke();
+			}
+			c.fillStyle = "#8569ad"; c.beginPath(); c.ellipse(0, -1, 5, 7, 0, 0, TAU); c.fill();
+			c.beginPath(); c.arc(0, 7, 3.4, 0, TAU); c.fill();
+		});
+	}
+
 	/* ---------- String lights, in any colours ---------- */
 	function makeLights(colours, { speed = .5, low = .7, skip = () => false } = {}) {
 		const lc = still, bulbs = [];
@@ -669,13 +682,207 @@ function createBorder(name, still, W, H, options = {}) {
 			for (const [x, p] of [[32, 0], [W - 32, 9]]) pumpkin(c, x, H - 24, .75 + .15 * Math.sin((t + p) * 5.3) + .1 * Math.sin((t + p) * 8.9));
 			const y = 27 + 13 * Math.sin(t * .5), x = 150;		// the spider
 			c.strokeStyle = "#cfd4dc"; c.lineWidth = 1; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, y); c.stroke();
-			c.strokeStyle = "#a58fc4"; c.lineWidth = 1.5;
-			for (const d of [-1, 1]) for (let i = 0; i < 4; i++) {
-				const k = (i - 1.5) * 4.5 + Math.sin(t * 3 + i) * .8;
-				c.beginPath(); c.moveTo(x, y); c.lineTo(x + d * 8, y + k - 3); c.lineTo(x + d * 12, y + k + 4); c.stroke();
+			spider(c, x, y, 0, t);
+		} };
+	}
+
+	/* ---------- Spiderwebs that are spun thread by thread: first the spokes, then the spiral ----------
+	   mode "once": spun once. "regrow": the threads break and new webs are spun every regrowMinutes. "cycle": all the time. */
+	function makeSpiderweb({ mode = "regrow", growTime = 50, regrowMinutes = 60, demo = null } = {}) {
+		const BREAK = demo?.thaw ?? 8;		// seconds for the old webs to fall apart
+		const HOLD = demo?.hold ?? (mode === "cycle" ? 30 : regrowMinutes * 60);
+		const DEEP = 62;		// the webs stay within this distance of the edge, off the text
+		const SPIN = .6;		// each web takes this part of growTime. They don't all start together
+		const lc = still, HOLE = 18, hole = newCanvas(2 * HOLE, 2 * HOLE), hc = hole.getContext("2d");
+		const soft = hc.createRadialGradient(HOLE, HOLE, 0, HOLE, HOLE, HOLE);
+		soft.addColorStop(0, "rgba(0,0,0,1)"); soft.addColorStop(.6, "rgba(0,0,0,.6)"); soft.addColorStop(1, "rgba(0,0,0,0)");
+		hc.fillStyle = soft; hc.fillRect(0, 0, 2 * HOLE, 2 * HOLE);
+		let phase = "wait", since = 0, round = 0, rnd, webs, spiders, dew, loose, broken;
+
+		// One web. The tips of the spokes are relative to the hub, and place() turns such a point into a place on the mirror.
+		// The result is a path of short steps in the order a spider walks it. Steps without a width only move the spider
+		function spin(tips, place, closed, start) {
+			const steps = [], N = tips.length;
+			let at = [0, 0];
+			const go = (to, width, alpha) => {
+				const n = Math.max(1, Math.ceil(Math.hypot(to[0] - at[0], to[1] - at[1]) / 7)), from = at;
+				for (let i = 1; i <= n; i++) {
+					const a = place(...at);
+					at = [from[0] + (to[0] - from[0]) * i / n, from[1] + (to[1] - from[1]) * i / n];
+					const b = place(...at);
+					steps.push({ x: a.x, y: a.y, x2: b.x, y2: b.y, width, alpha });
+				}
+			};
+			tips.forEach((tip, i) => {		// out along one spoke, and back to the hub along the next
+				if (i % 2) { go(tip, 0); go([0, 0], 1.1, .62); } else go(tip, 1.1, .62);
+			});
+			if (N % 2) go([0, 0], 0);
+			const point = (i, f) => tips[(i + N) % N].map(v => v * f);
+			// Threads between two spokes hang in a little towards the hub
+			const across = (i, j, f, g) => {
+				const p = point(i, f), q = point(j, g), m = [(p[0] + q[0]) * .43, (p[1] + q[1]) * .43];
+				for (let u = 1; u <= 4; u++) {
+					const v = u / 4;
+					go([0, 1].map(k => (1 - v) * (1 - v) * p[k] + 2 * v * (1 - v) * m[k] + v * v * q[k]), .9, .46);
+				}
+			};
+			const size = Math.max(...tips.map(p => Math.hypot(...p))), gap = clamp(9 / size, .07, .16);
+			if (closed) {
+				go(point(0, .14), 0);
+				for (let i = 0, f = .14; f < .96; i++) { const g = Math.min(.97, f + gap / N); across(i % N, (i + 1) % N, f, g); f = g; }
+			} else {
+				let i = 0, way = 1;		// a corner web has no full circle, so the spider turns around at the last spoke
+				for (let f = .14; f < .98; f += gap) {
+					go(point(i, f), 0);
+					for (let k = 0; k < N - 1; k++, i += way) across(i, i + way, f, f);
+					way = -way;
+				}
 			}
-			c.fillStyle = "#8569ad"; c.beginPath(); c.ellipse(x, y - 1, 5, 7, 0, 0, TAU); c.fill();
-			c.beginPath(); c.arc(x, y + 7, 3.4, 0, TAU); c.fill();
+			for (const s of steps) if (s.width === .9 && rnd() < .035) dew.push({ x: s.x, y: s.y, step: s, p: rnd() * TAU, v: .3 + rnd() * .6 });
+			return { steps, next: 0, start, hub: closed ? place(0, 0) : place(...point(Math.floor(N / 2), .42)), tip: place(...point(Math.floor(N / 2), .8)) };
+		}
+		function begin() {
+			lc.clearRect(0, 0, W, H);
+			lc.canvas.style.opacity = 1;
+			rnd = seeded(1717 + 977 * round++);		// another seed is another pattern
+			webs = []; dew = []; broken = 0;
+			// The corners: long along the edges and short on the diagonal
+			const reach = {};
+			for (const [cx, cy] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+				const a = Math.min(W * .3, 105 + rnd() * 75), b = Math.min(H * .3, 105 + rnd() * 75), N = 8, tips = [];
+				reach[`${cx}${cy}`] = [a, b];
+				for (let i = 0; i <= N; i++) {
+					const ang = clamp((i + (rnd() - .5) * .35) / N, .012, .988) * Math.PI / 2, cos = Math.cos(ang), sin = Math.sin(ang);
+					const r = Math.min(a / Math.max(cos, .01), b / Math.max(sin, .01), (DEEP - 14) / Math.min(cos, sin), Math.max(a, b));
+					tips.push([cos * r, sin * r]);
+				}
+				webs.push(spin(tips, (x, y) => ({ x: cx ? W - x : x, y: cy ? H - y : y }), false, rnd() * .08));
+			}
+			// The sides, clockwise, from one corner web to the next: round webs, and half ones that hang from the edge
+			const sides = [[0, W, reach["00"][0], reach["10"][0]], [W, H, reach["10"][1], reach["11"][1]], [W + H, W, reach["11"][0], reach["01"][0]], [2 * W + H, H, reach["01"][1], reach["00"][1]]];
+			for (const [from, L, before, after] of sides) {
+				const end = from + L - after;
+				let s = from + before, last = s - 30;
+				while (end - s > 60) {
+					const half = Math.min((end - s) / 2, 34 + rnd() * 34), mid = s + half, tips = [], round = rnd() < .62;
+					const d = round ? 29 + rnd() * 4 : 1, N = round ? 11 + Math.floor(rnd() * 4) : 9;
+					for (let i = 0; i < N; i++) {
+						const ang = round ? (i + (rnd() - .5) * .4) / N * TAU : (i + (i % (N - 1) ? (rnd() - .5) * .4 : 0)) / (N - 1) * Math.PI;
+						const r = .86 + rnd() * .14;
+						const y = Math.sin(ang) * r * (round ? (Math.sin(ang) > 0 ? DEEP - d : d) : DEEP - 6);
+						tips.push([Math.cos(ang) * r * half, y]);
+					}
+					webs.push(spin(tips, (x, y) => along(mid + x, d + y), round, rnd() * (1 - SPIN)));
+					// A loose thread from the web before this one, and one to the edge
+					for (const [s0, d0, s1, d1, sag] of [[last, 26, mid - half * .8, 20 + rnd() * 20, 9], [mid + half * .7, 40, mid + half + 16, 0, 2]]) {
+						const steps = [], at = u => along(s0 + (s1 - s0) * u, d0 + (d1 - d0) * u + sag * Math.sin(u * Math.PI));
+						for (let i = 0; i < 12; i++) { const p = at(i / 12), q = at((i + 1) / 12); steps.push({ x: p.x, y: p.y, x2: q.x, y2: q.y, width: .9, alpha: .36 }); }
+						webs.push({ steps, next: 0, start: rnd() * (1 - SPIN) });
+					}
+					last = mid + half * .8;
+					s = mid + half + 4 + rnd() * 22;
+				}
+			}
+			// A few of the webs have a spider: one in a corner, the others spread around the mirror
+			const real = webs.filter(w => w.hub), others = real.slice(4), count = Math.min(others.length, Math.round(PERIM / 1500) + 1);
+			spiders = [real[Math.floor(rnd() * 4)]];
+			for (let i = 0; i < count; i++) spiders.push(others[Math.floor((i + rnd() * .9) * others.length / count)]);
+			spiders = spiders.map(web => ({ web, x: web.hub.x, y: web.hub.y, ang: 0, p: rnd() * 40 }));
+		}
+		// Spin every web up to its part of k (0 to 1)
+		function grow(k) {
+			lc.lineCap = "round";
+			for (const w of webs) {
+				const until = clamp((k - w.start) / SPIN, 0, 1) * w.steps.length;
+				for (; w.next < until; w.next++) {
+					const s = w.steps[w.next];
+					s.done = true;
+					if (!s.width) continue;
+					lc.strokeStyle = `rgba(214,222,236,${s.alpha})`; lc.lineWidth = s.width;
+					lc.beginPath(); lc.moveTo(s.x, s.y); lc.lineTo(s.x2, s.y2); lc.stroke();
+				}
+			}
+		}
+		// The threads break in random places, up to k (0 to 1)
+		function fallApart(k) {
+			lc.globalCompositeOperation = "destination-out";
+			for (let n = Math.round(PERIM * .55 * (k - broken)); n > 0; n--) {
+				const p = along(rnd() * PERIM, rnd() * (DEEP + 6));
+				lc.drawImage(hole, p.x - HOLE, p.y - HOLE);
+			}
+			lc.globalCompositeOperation = "source-over";
+			broken = k;
+		}
+		// Walk towards a place, at most "far" pixels at a time, looking where it goes
+		function walk(s, x, y, far) {
+			const dx = x - s.x, dy = y - s.y, d = Math.hypot(dx, dy);
+			if (d < .5) return;
+			const turn = Math.atan2(dy, dx) - Math.PI / 2 - s.ang;
+			s.ang += Math.atan2(Math.sin(turn), Math.cos(turn)) * .45;		// the short way around
+			s.x += dx * Math.min(1, far / d); s.y += dy * Math.min(1, far / d);
+		}
+		let before = null;
+		return { fps: 15, draw(c, t) {
+			const dt = before === null ? 0 : Math.min(.5, t - before);
+			before = t;
+			const go = (name) => { phase = name; since = t; };
+			if (phase === "wait") { begin(); go("grow"); }
+			const age = t - since;
+			let shown = 1;
+			if (phase === "grow") {
+				grow(age / growTime);
+				if (age >= growTime) go("full");
+			} else if (phase === "full" && mode !== "once" && age > HOLD) {
+				go("break");
+				// Pieces of thread that float down along the sides
+				loose = Array.from({ length: Math.round(H / 60) }, (_, i) => ({ x: i % 2 ? W - 8 - rnd() * 40 : 8 + rnd() * 40, y: rnd() * H, from: rnd() * .6, run: 50 + rnd() * 90, p: rnd() * TAU, l: 7 + rnd() * 9 }));
+			} else if (phase === "break") {
+				const k = age / BREAK;
+				if (k >= 1) { lc.clearRect(0, 0, W, H); go("wait"); return; }
+				fallApart(k);
+				lc.canvas.style.opacity = clamp((1 - k) / .2, 0, 1);
+				shown = Math.max(0, 1 - 2 * k);
+				const base = c.globalAlpha;
+				c.strokeStyle = "rgb(214,222,236)"; c.lineWidth = 1;
+				for (const l of loose) {
+					const u = (k - l.from) / .4;
+					if (u <= 0 || u >= 1) continue;
+					c.globalAlpha = base * .6 * Math.min(1, 5 * u, 3 * (1 - u));
+					placed(c, l.x + 6 * Math.sin(u * 7 + l.p), l.y + l.run * u, Math.sin(u * 5 + l.p), c => {
+						c.beginPath(); c.moveTo(-l.l, 0); c.quadraticCurveTo(0, 7 * Math.sin(u * 6 + l.p), l.l, 0); c.stroke();
+					});
+				}
+				c.globalAlpha = base;
+			}
+
+			// Drops of dew that catch the light
+			c.fillStyle = "#fff";
+			const base = c.globalAlpha;
+			for (const g of dew) {
+				if (!g.step.done) continue;
+				const a = Math.pow(Math.max(0, Math.sin(t * g.v + g.p)), 8) * shown * .8;
+				if (a < .03) continue;
+				c.globalAlpha = base * a;
+				c.beginPath(); c.arc(g.x, g.y, .8 + 1.1 * a, 0, TAU); c.fill();
+			}
+			c.globalAlpha = base;
+
+			for (const s of spiders) {
+				const w = s.web;
+				if (phase === "break") {		// off the mirror, over the nearest edge
+					const near = [[s.x, -20, s.y], [s.x, H + 20, H - s.y], [-20, s.y, s.x], [W + 20, s.y, W - s.x]].sort((a, b) => a[2] - b[2])[0];
+					walk(s, near[0], near[1], 40 * dt);
+				} else if (w.next === 0) continue;		// its web hasn't started
+				else if (w.next < w.steps.length) {
+					const step = w.steps[w.next - 1];
+					walk(s, step.x2, step.y2, Infinity);
+				} else {
+					// Rest in the middle, and now and then have a look outside
+					const out = (t + s.p) % 40 < 9;
+					walk(s, out ? w.tip.x : w.hub.x, out ? w.tip.y : w.hub.y, 14 * dt);
+				}
+				spider(c, s.x, s.y, s.ang, t);
+			}
 		} };
 	}
 
@@ -722,6 +929,7 @@ function createBorder(name, still, W, H, options = {}) {
 		midsummer: makeMidsummer,
 		autumn: makeAutumn,
 		halloween: makeHalloween,
+		spiderweb: () => makeSpiderweb(options.spiderweb),
 		weather: makeWeatherGlow
 	};
 	return makers[name]();

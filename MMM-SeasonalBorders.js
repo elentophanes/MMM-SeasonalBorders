@@ -9,6 +9,7 @@ Module.register("MMM-SeasonalBorders", {
 		lat: null,	// where the mirror is, to know when it is dark
 		lon: null,
 		frost: {},	// how the frost behaves: mode, growTime and regrowMinutes, see the README
+		spiderweb: {},	// the same settings for the spiderwebs
 		border: null,	// always show this border, e.g. "frost". For testing
 		demo: 0,	// seconds per border: shows them all in turn, with their names. 0 = off
 		testDate: null,	// pretend it is this moment, e.g. "2027-06-25" or "2027-04-10T22:30"
@@ -60,14 +61,8 @@ Module.register("MMM-SeasonalBorders", {
 			this.config.border = null;
 		}
 
-		this.frost = { mode: "regrow", growTime: 50, regrowMinutes: 60, ...this.config.frost };
-		if (!["once", "regrow", "temperature", "cycle"].includes(this.frost.mode)) {
-			Log.error(`[MMM-SeasonalBorders] Unknown frost mode "${this.frost.mode}". Use once, regrow, temperature or cycle.`);
-			this.frost.mode = "regrow";
-		}
-		// "|| 50": also when it isn't a number
-		this.frost.growTime = Math.max(5, Number(this.frost.growTime) || 50);
-		this.frost.regrowMinutes = Math.max(1, Number(this.frost.regrowMinutes) || 60);
+		this.frost = this.growSettings("frost", ["once", "regrow", "temperature", "cycle"]);
+		this.spiderweb = this.growSettings("spiderweb", ["once", "regrow", "cycle"]);
 
 		setInterval(() => this.refresh(), 60 * 1000);
 		this.startDemo(this.config.demo);
@@ -75,6 +70,19 @@ Module.register("MMM-SeasonalBorders", {
 			clearTimeout(this.resizeTimer);
 			this.resizeTimer = setTimeout(() => this.build(), 300);
 		});
+	},
+
+	// The settings of a border that grows, with mistakes replaced by the defaults
+	growSettings (name, modes) {
+		const settings = { mode: "regrow", growTime: 50, regrowMinutes: 60, ...this.config[name] };
+		if (!modes.includes(settings.mode)) {
+			Log.error(`[MMM-SeasonalBorders] Unknown ${name} mode "${settings.mode}". Use one of: ${modes.join(", ")}.`);
+			settings.mode = "regrow";
+		}
+		// "|| 50": also when it isn't a number
+		settings.growTime = Math.max(5, Number(settings.growTime) || 50);
+		settings.regrowMinutes = Math.max(1, Number(settings.regrowMinutes) || 60);
+		return settings;
 	},
 
 	isBorder (name) {
@@ -197,13 +205,16 @@ Module.register("MMM-SeasonalBorders", {
 		this.context.scale(scale, scale);	// from here on everything is in screen pixels
 		this.size = { width, height };
 		const frost = { ...this.frost };
+		const spiderweb = { ...this.spiderweb };
 		if (this.demo && !this.override) {
 			// Grow, hold and melt must all fit in one turn. 3 seconds go to the fading and to working out the pattern
 			const time = Math.max(2, this.demo.seconds - 3);
-			frost.growTime = Math.min(frost.growTime, time * 0.5);
-			frost.demo = { hold: time * 0.15, thaw: Math.min(10, time * 0.35) };
+			for (const settings of [frost, spiderweb]) {
+				settings.growTime = Math.min(settings.growTime, time * 0.5);
+				settings.demo = { hold: time * 0.15, thaw: Math.min(10, time * 0.35) };
+			}
 		}
-		this.painter = createBorder(this.shown.border, this.still.getContext("2d"), width, height, { frost });
+		this.painter = createBorder(this.shown.border, this.still.getContext("2d"), width, height, { frost, spiderweb });
 		this.wrapper.style.opacity = this.config.brightness;
 		this.play();
 	},

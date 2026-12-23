@@ -23,7 +23,7 @@ test("the northern calendar, at the first and last day of every period", () => {
 		[12, 1, "garland"], [12, 13, "garland"], [12, 14, "xmas"], [12, 31, "xmas"], [1, 1, "xmas"], [1, 6, "xmas"],
 		[1, 7, "frost"], [2, 9, "frost"], [2, 10, "valentine"], [2, 14, "valentine"], [2, 15, "frost"], [2, 28, "frost"],
 		[3, 1, "weather"], [6, 18, "weather"], [6, 19, "midsummer"], [6, 25, "midsummer"], [6, 26, "weather"],
-		[8, 31, "weather"], [9, 1, "autumn"], [10, 24, "autumn"], [10, 25, "halloween"], [10, 31, "halloween"],
+		[8, 31, "weather"], [9, 1, "autumn"], [10, 17, "autumn"], [10, 18, "spiderweb"], [10, 24, "spiderweb"], [10, 25, "halloween"], [10, 31, "halloween"],
 		[11, 1, "autumn"], [11, 30, "autumn"]
 	]);
 	assert.equal(Calendar.pick(new Date(2028, 1, 29, 12), settings("northern")).border, "frost");
@@ -33,7 +33,7 @@ test("the southern calendar, at the first and last day of every period", () => {
 	check("southern", [
 		[12, 1, "garland"], [12, 13, "garland"], [12, 14, "xmas"], [1, 6, "xmas"], [1, 7, "weather"],
 		[2, 10, "valentine"], [2, 14, "valentine"], [2, 15, "weather"], [3, 1, "autumn"], [5, 31, "autumn"], [6, 1, "weather"],
-		[7, 6, "weather"], [7, 7, "frost"], [8, 31, "frost"], [9, 1, "weather"], [10, 25, "halloween"], [10, 31, "halloween"], [11, 1, "weather"]
+		[7, 6, "weather"], [7, 7, "frost"], [8, 31, "frost"], [9, 1, "weather"], [10, 17, "weather"], [10, 18, "spiderweb"], [10, 24, "spiderweb"], [10, 25, "halloween"], [10, 31, "halloween"], [11, 1, "weather"]
 	]);
 });
 
@@ -50,7 +50,7 @@ test("the Swedish calendar, at the first and last day of every period", () => {
 		[1, 1, "xmas"], [1, 13, "xmas"], [1, 14, "frost"], [2, 9, "frost"],
 		[2, 10, "valentine"], [2, 14, "valentine"], [2, 15, "frost"], [2, 28, "frost"], [3, 1, "weather"],
 		[6, 20, "weather"], [6, 21, "midsummer"], [6, 25, "midsummer"], [6, 27, "midsummer"], [6, 28, "weather"],
-		[8, 31, "weather"], [9, 1, "autumn"], [10, 24, "autumn"], [10, 25, "halloween"], [10, 31, "halloween"],
+		[8, 31, "weather"], [9, 1, "autumn"], [10, 17, "autumn"], [10, 18, "spiderweb"], [10, 24, "spiderweb"], [10, 25, "halloween"], [10, 31, "halloween"],
 		[11, 1, "autumn"], [11, 30, "autumn"]
 	]);
 });

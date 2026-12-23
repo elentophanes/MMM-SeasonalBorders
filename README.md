@@ -69,7 +69,9 @@ cd ~/MagicMirror/modules
 git clone https://github.com/elentophanes/MMM-SeasonalBorders
 ```
 
-Add it to `config/config.js`, and restart MagicMirror:
+## Configuration
+
+Add the module to `config/config.js`, and restart MagicMirror:
 
 ```js
 {
@@ -332,7 +334,8 @@ notification_schedule: [
 
 The other pictures are in [MMM-SeasonalBorders-media](https://github.com/elentophanes/MMM-SeasonalBorders-media).
 
-Run the tests with `node --test test.js`.
+Run the tests with `node --test test.js`. To check the code with ESLint, run `npm install` once and then `npm run lint`.
+The module itself needs no packages.
 
 ## Credits
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.1 (2026-12-23)
+
+Nothing changes on the mirror. This version follows the suggestions of MagicMirror's module check.
+
+- The README has a "Configuration" section
+- ESLint checks the code, and Dependabot keeps it up to date. Both are only for development
+
 ## 1.3.0 (2026-12-23)
 
 - Four new borders, which makes twenty-six: `flags`, `fireworks`, `harvest` and `easter`

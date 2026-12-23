@@ -684,7 +684,7 @@ function createBorder(name, still, W, H, options = {}) {
 		const half = [[0, -20], [4, -12], [9, -14], [8, -8], [18, -9], [14, -3], [17, 1], [8, 4], [9, 8], [1, 7]];
 		const maple = [...half, ...half.slice(1).reverse().map(([x, y]) => [-x, y])];
 		const cols = ["#c8451b", "#e07b1f", "#a8281e", "#d9a227", "#8c4a1d", "#e2602a"];
-		const sprites = cols.flatMap((col, i) => [0, 1].map(kind => {
+		const sprites = cols.flatMap(col => [0, 1].map(kind => {
 			const f = newCanvas(48, 48), c = f.getContext("2d");
 			c.translate(24, 24); c.fillStyle = col; c.beginPath();
 			if (kind) { c.moveTo(0, -18); c.bezierCurveTo(13, -9, 11, 8, 0, 12); c.bezierCurveTo(-11, 8, -13, -9, 0, -18); }
@@ -2012,3 +2012,6 @@ function createBorder(name, still, W, H, options = {}) {
 	};
 	return makers[name]();
 }
+
+// The other files on the page use createBorder(). This line is for tools that load the file with require()
+if (typeof module !== "undefined") module.exports = createBorder;

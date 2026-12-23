@@ -6,7 +6,7 @@ cobwebs, aurora and more. Some also follow the day: a sunrise in the morning, la
 
 ## Through the year
 
-![The seasonal borders in motion, one after the other](demo.gif)
+![The seasonal borders in motion, one after the other](https://raw.githubusercontent.com/elentophanes/MMM-SeasonalBorders-media/main/demo.gif)
 
 The frost, the spiderwebs and the blossom are sped up here: on the mirror they grow in 50 seconds, and stay for an hour (the blossom for 20 minutes). All nineteen seasonal borders side by side:
 
@@ -16,31 +16,31 @@ The frost, the spiderwebs and the blossom are sped up here: on the mirror they g
 
 ## Through the day
 
-![The daily borders in motion: sunrise, dew, sunset, lanterns and stars](daily.gif)
+![The daily borders in motion: sunrise, dew, sunset, lanterns and stars](https://raw.githubusercontent.com/elentophanes/MMM-SeasonalBorders-media/main/daily.gif)
 
 Five borders come for a part of the day, and then the border of the season is back. They are sped up here too: on the mirror the sunrise, the sunset and the lanterns take 40 minutes each, and the dew 2 hours. The moon is the one you see outside tonight. Each of them at three moments:
 
-![The five daily borders at three moments: sunrise, dew, sunset, lanterns, and stars with a crescent, half and full moon](daily.png)
+![The five daily borders at three moments: sunrise, dew, sunset, lanterns, and stars with a crescent, half and full moon](https://raw.githubusercontent.com/elentophanes/MMM-SeasonalBorders-media/main/daily.png)
 
 [When each one shows](#daily-borders)
 
 ## Flags
 
-![The flags in motion, one country after the other](flags.gif)
+![The flags in motion, one country after the other](https://raw.githubusercontent.com/elentophanes/MMM-SeasonalBorders-media/main/flags.gif)
 
 The flags of eight countries, for their national days, or all of them together:
 
-![The flags border for Canada, Denmark, Finland, France, Norway, Sweden, the UK and the USA, and with all the flags together](flags.png)
+![The flags border for Canada, Denmark, Finland, France, Norway, Sweden, the UK and the USA, and with all the flags together](https://raw.githubusercontent.com/elentophanes/MMM-SeasonalBorders-media/main/flags.png)
 
 [When they show](#flags-and-fireworks)
 
 ## Fireworks
 
-![The fireworks in motion, one country after the other](fireworks.gif)
+![The fireworks in motion, one country after the other](https://raw.githubusercontent.com/elentophanes/MMM-SeasonalBorders-media/main/fireworks.gif)
 
 In the colours of four countries, or in many colours for your own parties. The UK has a bonfire:
 
-![The fireworks border for Canada, France, the UK with a bonfire, and the USA, and in many colours](fireworks.png)
+![The fireworks border for Canada, France, the UK with a bonfire, and the USA, and in many colours](https://raw.githubusercontent.com/elentophanes/MMM-SeasonalBorders-media/main/fireworks.png)
 
 [When they show](#flags-and-fireworks)
 

@@ -11,6 +11,7 @@
 - `easter` is in all the calendars, from the Monday before Easter to Easter Monday. If you use a built-in calendar, these days change by themselves
 - New calendar `nordic`, with a later spring and a longer Christmas. `swedish` is the same with the holidays of Sweden, and now has flags on 6 June
 - Your own calendar can use `easter`, `thanksgiving-usa` and `thanksgiving-canada`, as it could with `midsummer`
+- Smaller to download: most of the pictures of the README are now in a repository of their own
 
 ## 1.2.0 (2026-12-23)
 

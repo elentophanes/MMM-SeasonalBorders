@@ -80,6 +80,9 @@ const withHolidays = (country, name) => ({ ...settings(name), schedule: [...Cale
 test("the holidays of every country, at the first and last day", () => {
 	const days = {
 		canada: [[6, 30, "weather"], [7, 1, "flags"], [7, 2, "fireflies"], [10, 4, "autumn"], [10, 5, "harvest"], [10, 11, "harvest"], [10, 12, "autumn"]],
+		denmark: [[6, 4, "weather"], [6, 5, "flags"], [6, 6, "weather"], [6, 19, "midsummer"], [6, 25, "midsummer"], [6, 26, "weather"], [12, 13, "candles"]],
+		finland: [[6, 20, "weather"], [6, 21, "midsummer"], [6, 27, "midsummer"], [6, 28, "weather"], [12, 5, "garland"], [12, 6, "flags"], [12, 7, "garland"]],
+		france: [[7, 13, "fireflies"], [7, 14, "flags"], [7, 15, "fireflies"]],
 		norway: [[5, 16, "weather"], [5, 17, "flags"], [5, 18, "weather"], [6, 18, "weather"], [6, 19, "midsummer"], [6, 25, "midsummer"], [6, 26, "weather"], [12, 12, "garland"], [12, 13, "candles"], [12, 14, "xmas"]],
 		sweden: [[6, 5, "weather"], [6, 6, "flags"], [6, 7, "weather"], [6, 21, "midsummer"], [6, 27, "midsummer"], [12, 13, "candles"]],
 		uk: [[11, 4, "autumn"], [11, 5, "autumn"], [11, 6, "autumn"]],	// only fireworks, after dark
@@ -87,7 +90,7 @@ test("the holidays of every country, at the first and last day", () => {
 	};
 	assert.deepEqual(Object.keys(days), Object.keys(Calendar.holidays));
 	for (const [country, list] of Object.entries(days)) {
-		const calendar = withHolidays(country, ["norway", "sweden"].includes(country) ? "nordic" : "northern hemisphere");
+		const calendar = withHolidays(country, ["denmark", "finland", "norway", "sweden"].includes(country) ? "nordic" : "northern hemisphere");
 		for (const [month, day, border] of list) {
 			const found = Calendar.pick(new Date(2027, month - 1, day, 12), calendar);
 			assert.equal(found.border, border, `${country}, day ${day} of month ${month}`);
@@ -105,6 +108,8 @@ test("fireworks after dark, with the flags or the season before it", () => {
 	const usa = { ...withHolidays("usa", "northern hemisphere"), lat: 40 };
 	assert.deepEqual(Calendar.pick(new Date(2027, 6, 4, 12), usa), { border: "flags", presents: false, country: "usa" });
 	assert.deepEqual(Calendar.pick(new Date(2027, 6, 4, 23), usa), { border: "fireworks", presents: false, country: "usa" });
+	const france = { ...withHolidays("france", "northern hemisphere"), lat: 47 };
+	assert.deepEqual(Calendar.pick(new Date(2027, 6, 14, 23, 30), france), { border: "fireworks", presents: false, country: "france" });
 	// A daily border that takes over has no country
 	const all = { ...usa, daily: { during: "all", borders: ["lanterns"], bedtime: 1350 } };
 	assert.equal(Calendar.pick(new Date(2027, 6, 4, 23, 0), all).country, undefined);
@@ -172,7 +177,7 @@ test("mistakes in the schedule are found", () => {
 	assert.match(Calendar.problem({ border: "frost", from: "1 Jan", to: "01-31" }, true), /can't read/);
 	assert.match(Calendar.problem({ border: "aurora", dark: true }, false), /lat and lon/);
 	assert.match(Calendar.problem(undefined, true), /unknown border/);
-	assert.match(Calendar.problem({ border: "flags", country: "uk" }, true), /no country "uk".*only sweden/);
+	assert.match(Calendar.problem({ border: "flags", country: "mars" }, true), /no country "mars".*only canada/);
 	assert.match(Calendar.problem({ border: "frost", country: "usa" }, true), /no country "usa"/);
 	assert.equal(Calendar.problem({ border: "flags" }, true), null);
 });

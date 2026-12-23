@@ -8,9 +8,9 @@ cobwebs, aurora and more. Some also follow the day: a sunrise in the morning, la
 
 ![The seasonal borders in motion, one after the other](demo.gif)
 
-The frost, the spiderwebs and the blossom are sped up here: on the mirror they grow in 50 seconds, and stay for an hour (the blossom for 20 minutes). All seventeen seasonal borders side by side:
+The frost, the spiderwebs and the blossom are sped up here: on the mirror they grow in 50 seconds, and stay for an hour (the blossom for 20 minutes). All nineteen seasonal borders side by side:
 
-![All seventeen seasonal borders: xmas, lights, garland, candles, newyear, frost, valentine, clover, blossom, midsummer, fireflies, autumn, spiderweb, halloween, railway, aurora and weather](screenshot.png)
+![All nineteen seasonal borders: xmas, lights, garland, candles, newyear, frost, valentine, clover, easter, blossom, midsummer, fireflies, autumn, harvest, spiderweb, halloween, railway, aurora and weather](screenshot.png)
 
 [When each one shows](#calendars)
 
@@ -23,6 +23,26 @@ Five borders come for a part of the day, and then the border of the season is ba
 ![The five daily borders at three moments: sunrise, dew, sunset, lanterns, and stars with a crescent, half and full moon](daily.png)
 
 [When each one shows](#daily-borders)
+
+## Flags
+
+![The flags in motion, one country after the other](flags.gif)
+
+The flags of eight countries, for their national days, or all of them together:
+
+![The flags border for Canada, Denmark, Finland, France, Norway, Sweden, the UK and the USA, and with all the flags together](flags.png)
+
+[When they show](#flags-and-fireworks)
+
+## Fireworks
+
+![The fireworks in motion, one country after the other](fireworks.gif)
+
+In the colours of four countries, or in many colours for your own parties. The UK has a bonfire:
+
+![The fireworks border for Canada, France, the UK with a bonfire, and the USA, and in many colours](fireworks.png)
+
+[When they show](#flags-and-fireworks)
 
 ## About
 
@@ -144,6 +164,9 @@ These go before the calendar, so you keep the seasons around them:
 | Country | Days |
 |---|---|
 | `"canada"` | Canada Day, 1 July: `flags`, and `fireworks` after dark. The week up to Thanksgiving, the 2nd Monday of October: `harvest` |
+| `"denmark"` | Constitution Day, 5 June: `flags`. 19–25 June: `midsummer`. 13 December, Lucia: `candles`. Goes well with the calendar `"nordic"` |
+| `"finland"` | Independence Day, 6 December: `flags`. The week of Midsummer Eve: `midsummer`. Goes well with the calendar `"nordic"` |
+| `"france"` | 14 July: `flags`, and `fireworks` after dark |
 | `"norway"` | 17 May: `flags`. 19–25 June: `midsummer`. 13 December, Lucia: `candles`. Goes well with the calendar `"nordic"` |
 | `"sweden"` | 6 June: `flags`. The week of Midsummer Eve: `midsummer`. 13 December, Lucia: `candles`. Already in the calendar `"swedish"` |
 | `"uk"` | Bonfire Night, 5 November: `fireworks` after dark, with a bonfire |
@@ -161,8 +184,27 @@ holidays: [
 ],
 ```
 
-`country` can be `"sweden"`, `"norway"`, `"canada"` or `"usa"` for the flags, and `"uk"`, `"canada"` or `"usa"` for the
-fireworks. Without it you get the flags of all four, or fireworks in many colours.
+### Flags and fireworks
+
+These two borders look different for every `country`:
+
+| `country` | `flags` | `fireworks` |
+|---|---|---|
+| `"canada"` | 1 July | 1 July |
+| `"denmark"` | 5 June | |
+| `"finland"` | 6 December | |
+| `"france"` | 14 July | 14 July |
+| `"norway"` | 17 May | |
+| `"sweden"` | 6 June | |
+| `"uk"` | On your own days | 5 November, with a bonfire |
+| `"usa"` | 4 July | 4 July |
+| Without `country` | All eight flags together | Many colours |
+
+The dates are the ones in `holidays`. The UK has no national day, so its flags only come on the days you choose:
+
+```js
+holidays: ["uk", { border: "flags", country: "uk", from: "06-12", to: "06-12" }],
+```
 
 ### Your own calendar
 
@@ -243,8 +285,8 @@ spiderwebs. After 20 minutes all the petals fall, which takes 30 seconds, and th
 
 ## Demo: see all the borders on the mirror
 
-Set `demo: 30` and restart the mirror. Every border is shown for 30 seconds, with its name at the bottom, the flags and fireworks for every country, and
-then it starts again. Set `demo: 0` and restart to go back to the calendar. The frost, webs and blossom are faster in the demo, so
+Set `demo: 30` and restart the mirror. Every border is shown for 30 seconds, with its name at the bottom, and
+the flags and fireworks once for every country. Then it starts again. Set `demo: 0` and restart to go back to the calendar. The frost, webs and blossom are faster in the demo, so
 you also see them disappear in the modes that do. The minimum is 5, but give it at least 12.
 
 ## Together with MMM-OverlayEffects

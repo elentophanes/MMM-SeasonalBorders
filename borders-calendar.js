@@ -9,8 +9,8 @@ const BordersCalendar = {
 
 	// These two look different in every country. Without a country, or with another one, they are a mix
 	countries: {
-		flags: ["sweden", "norway", "canada", "usa"],
-		fireworks: ["uk", "canada", "usa"]
+		flags: ["canada", "denmark", "finland", "france", "norway", "sweden", "uk", "usa"],
+		fireworks: ["canada", "france", "uk", "usa"]
 	},
 
 	// The first line that fits is used, so special days come before long periods.
@@ -78,6 +78,19 @@ const BordersCalendar = {
 			{ border: "flags", country: "canada", from: "07-01", to: "07-01" },
 			{ border: "harvest", from: "thanksgiving-canada-6", to: "thanksgiving-canada" }
 		],
+		denmark: [
+			{ border: "flags", country: "denmark", from: "06-05", to: "06-05" },	// Constitution Day
+			{ border: "midsummer", from: "06-19", to: "06-25" },	// around Sankthans, 23 June
+			{ border: "candles", from: "12-13", to: "12-13" }	// Lucia
+		],
+		finland: [
+			{ border: "midsummer", from: "midsummer-4", to: "midsummer+2" },	// Juhannus is in the same weekend as in Sweden
+			{ border: "flags", country: "finland", from: "12-06", to: "12-06" }	// Independence Day
+		],
+		france: [
+			{ border: "fireworks", country: "france", from: "07-14", to: "07-14", dark: true },	// the national day
+			{ border: "flags", country: "france", from: "07-14", to: "07-14" }
+		],
 		norway: [
 			{ border: "flags", country: "norway", from: "05-17", to: "05-17" },	// Constitution Day
 			{ border: "midsummer", from: "06-19", to: "06-25" },	// around Sankthans, 23 June
@@ -88,7 +101,7 @@ const BordersCalendar = {
 			{ border: "midsummer", from: "midsummer-4", to: "midsummer+2" },	// Monday to Sunday
 			{ border: "candles", from: "12-13", to: "12-13" }	// Lucia
 		],
-		uk: [
+		uk: [	// it has no national day, so no flags
 			{ border: "fireworks", country: "uk", from: "11-05", to: "11-05", dark: true }	// Bonfire Night
 		],
 		usa: [

@@ -1312,8 +1312,34 @@ function createBorder(name, still, W, H, options = {}) {
 				for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = h * .0308 * (i % 2 ? .42 : 1); c.lineTo(col * cw / 12 + r * Math.cos(a), row * ch / 10 + r * Math.sin(a)); }
 				c.fill();
 			}
+		} },
+		denmark: { w: 56, h: 42.4, pennants: ["#c8102e", "#f4f4f4"], paint (c, w, h) {		// 12 + 4 + 21 wide, 12 + 4 + 12 high
+			const u = w / 37;
+			c.fillStyle = "#c8102e"; c.fillRect(0, 0, w, h);
+			c.fillStyle = "#fff"; c.fillRect(12 * u, 0, 4 * u, h); c.fillRect(0, 12 * u, w, 4 * u);
+		} },
+		finland: { w: 66, h: 40.3, pennants: ["#f4f4f4", "#2456a8"], paint (c, w, h) {		// 5 + 3 + 10 wide, 4 + 3 + 4 high
+			const u = w / 18;
+			c.fillStyle = "#fff"; c.fillRect(0, 0, w, h);
+			c.fillStyle = "#002f6c"; c.fillRect(5 * u, 0, 3 * u, h); c.fillRect(0, 4 * u, w, 3 * u);
+		} },
+		france: { w: 62, h: 41.3, pennants: ["#1f5fb5", "#f4f4f4", "#ef4135"], paint (c, w, h) {
+			for (const [i, colour] of ["#0055a4", "#fff", "#ef4135"].entries()) { c.fillStyle = colour; c.fillRect(i * w / 3, 0, w / 3 + .2, h); }
+		} },
+		uk: { w: 76, h: 38, pennants: ["#c8102e", "#f4f4f4", "#1f4390"], paint (c, w, h) {
+			const line = (colour, width, path) => { c.strokeStyle = colour; c.lineWidth = width; c.stroke(new Path2D(path)); };
+			const diagonals = "M0 0L60 30M60 0L0 30", cross = "M30 0V30M0 15H60";
+			c.save(); c.scale(w / 60, h / 30);
+			c.beginPath(); c.rect(0, 0, 60, 30); c.clip();
+			c.fillStyle = "#012169"; c.fillRect(0, 0, 60, 30);
+			line("#fff", 6, diagonals);
+			// The red diagonals lie on one side of the white ones, and change sides in the middle
+			c.save(); c.clip(new Path2D("M30 15h30v15zv15h-30zh-30v-15zv-15h30z")); line("#c8102e", 4, diagonals); c.restore();
+			line("#fff", 10, cross); line("#c8102e", 6, cross);
+			c.restore();
 		} }
 	};
+	const ALL_FLAGS = ["norway", "uk", "sweden", "france", "canada", "finland", "usa", "denmark"];	// in this order when they hang together
 	function makeFlags(country) {
 		const SC = 2, FRAMES = 24, PAD = 8, rnd = seeded(1705);
 		// The waving is drawn once, as 24 pictures. hanging: from a line along the top, otherwise from a pole on the left
@@ -1329,7 +1355,7 @@ function createBorder(name, still, W, H, options = {}) {
 			}
 			return f;
 		});
-		const sets = (FLAGS[country] ? [country] : Object.keys(FLAGS)).map((name) => {
+		const sets = (FLAGS[country] ? [country] : ALL_FLAGS).map((name) => {
 			const { w, h, pennants, paint } = FLAGS[name], flat = newCanvas(Math.ceil(w * SC), Math.ceil(h * SC)), fc = flat.getContext("2d");
 			fc.scale(SC, SC); paint(fc, w, h);
 			return { w, h, pennants, flying: wave(flat, w, h, false), hanging: wave(flat, w, h, true) };
@@ -1350,7 +1376,7 @@ function createBorder(name, still, W, H, options = {}) {
 		for (const right of [false, true]) {
 			const x = right ? W - 5 : 5;
 			still.strokeStyle = "#8a7a62"; still.lineWidth = 1.8; still.beginPath(); still.moveTo(x, 0); still.lineTo(x, H); still.stroke();
-			for (let i = 0; i < N; i++) sides.push({ set: nth(i + (right ? 2 : 0)), right, x, y: 128 + (i + (right ? .5 : 0)) * (H - 300) / N, p: rnd() * TAU });
+			for (let i = 0; i < N; i++) sides.push({ set: nth(i + (right ? sets.length >> 1 : 0)), right, x, y: 128 + (i + (right ? .5 : 0)) * (H - 300) / N, p: rnd() * TAU });
 		}
 		const M = Math.max(2, Math.round((W - 124) / 96) + 1);
 		const sticks = Array.from({ length: M }, (_, i) => ({ set: nth(i), x: 62 + i * (W - 124) / (M - 1), tall: 62 + rnd() * 16, lean: (rnd() - .5) * .3, p: rnd() * TAU, v: 1.5 + rnd() * .9, left: i < (M - 1) / 2 }));
@@ -1376,6 +1402,7 @@ function createBorder(name, still, W, H, options = {}) {
 		uk: { colours: ["255,196,84", "255,140,46", "255,226,160", "255,92,40"], bonfire: true },
 		canada: { colours: ["255,52,52", "255,240,236", "255,90,80", "255,214,190"] },
 		usa: { colours: ["255,58,66", "240,244,255", "74,128,255", "255,214,140"] },
+		france: { colours: ["70,120,255", "244,246,255", "255,66,60"] },
 		mix: { colours: ["255,196,84", "255,70,80", "90,150,255", "120,230,130"] }
 	};
 	function makeFireworks(country) {

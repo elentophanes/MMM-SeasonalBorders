@@ -17,7 +17,9 @@
 	html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #999; font: 18px sans-serif; }
 	#panel { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; }
 	#help { max-width: 520px; text-align: center; line-height: 1.4; }
-	#buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 520px; }
+	#buttons { display: grid; grid-template-columns: max-content 1fr; gap: 14px 12px; max-width: min(780px, 100vw - 150px); }
+	#buttons span { padding-top: 7px; text-align: right; }
+	#buttons div { display: flex; flex-wrap: wrap; gap: 8px; }
 	button, select { font: inherit; color: #ddd; background: #222; border: 1px solid #555; border-radius: 6px; padding: 6px 12px; }
 	.sample { position: absolute; top: 62px; left: 60px; }
 </style>
@@ -78,18 +80,30 @@
 		mirrorModule.build();	// start again, also when the border was already there
 	};
 
-	const add = (text, action) => {
-		const button = document.createElement("button");
-		button.textContent = text;
-		button.onclick = action;
-		document.getElementById("buttons").append(button);
+	// One row of buttons with a name in front of it. buttons: [text, what it does]
+	const addGroup = (name, buttons) => {
+		const title = document.createElement("span"), row = document.createElement("div");
+		title.textContent = name;
+		for (const [text, action] of buttons) {
+			const button = document.createElement("button");
+			button.textContent = text;
+			button.onclick = action;
+			row.append(button);
+		}
+		document.getElementById("buttons").append(title, row);
 	};
-	add("calendar", () => mirrorModule.notificationReceived("SEASONAL_BORDER_RESET"));
-	add("demo", () => mirrorModule.notificationReceived("SEASONAL_BORDER_DEMO", { seconds: 12 }));
+	const show = (border, country) => () => mirrorModule.notificationReceived("SEASONAL_BORDER_SET", { border, country });
+	const { names, daily, countries } = BordersCalendar;
+	addGroup("Show", [
+		["calendar", () => mirrorModule.notificationReceived("SEASONAL_BORDER_RESET")],
+		["demo", () => mirrorModule.notificationReceived("SEASONAL_BORDER_DEMO", { seconds: 12 })],
+		["none", show("none")]
+	]);
+	addGroup("Seasons", names.filter((name) => !daily.includes(name) && !countries[name]).map((name) => [name, show(name)]));
+	addGroup("Daily", daily.map((name) => [name, show(name)]));
+	addGroup("Flags", [...countries.flags.map((country) => [country, show("flags", country)]), ["all together", show("flags")]]);
+	addGroup("Fireworks", [...countries.fireworks.map((country) => [country, show("fireworks", country)]), ["many colours", show("fireworks")]]);
 	const label = ({ border, country }) => (country ? `${border} ${country}` : border);
-	for (const entry of [...BordersCalendar.demoList().filter((item) => !item.presents), { border: "none" }]) {
-		add(label(entry), () => mirrorModule.notificationReceived("SEASONAL_BORDER_SET", { border: entry.border, country: entry.country }));
-	}
 	setInterval(() => { document.getElementById("status").textContent = `Now: ${label(mirrorModule.shown ?? {})}`; }, 250);
 </script>
 </body>

@@ -17,11 +17,13 @@ This is a hobby project, without promised support. It runs on a Raspberry Pi 4 w
 
 ## Try it first
 
-Download the files and open `preview.html` in a browser, on any computer. It runs the real module without a
-mirror, with a button for every border and one for the demo, which shows them all in turn.
+**[Open the live preview](https://elentophanes.github.io/MMM-SeasonalBorders/preview.html)** in your browser. It runs the
+real module without a mirror, with a button for every border and one for the demo, which shows them all in turn.
+The same page is in the files as `preview.html`, and also works without internet.
 
-Settings can go in the address, for example `preview.html?border=frost&brightness=1` or
-`preview.html?testDate=2027-10-31`. The page uses Greenwich to know when it is dark. For another place, add
+Settings can go in the address, for example
+[`preview.html?border=frost&brightness=1`](https://elentophanes.github.io/MMM-SeasonalBorders/preview.html?border=frost&brightness=1) or
+[`preview.html?testDate=2027-10-31`](https://elentophanes.github.io/MMM-SeasonalBorders/preview.html?testDate=2027-10-31). The page uses Greenwich to know when it is dark. For another place, add
 `lat` and `lon`.
 
 ## Installation

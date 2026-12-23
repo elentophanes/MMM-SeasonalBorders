@@ -12,7 +12,8 @@ The frost, the spiderwebs and the blossom are sped up here: on the mirror they g
 
 Everything is drawn by the module itself. It needs no API key, no internet and no packages.
 
-This is a hobby project, without promised support. It has been used on a Raspberry Pi 4 with MagicMirror 2.30.
+This is a hobby project, without promised support. It runs on a Raspberry Pi 4 with MagicMirror
+2.30, and has been tested with MagicMirror 2.38 in a browser on a PC.
 
 ## Try it first
 

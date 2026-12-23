@@ -4,6 +4,7 @@
      Frost: ?border=frost&mode=temperature&growTime=10  or  ?border=frost&mode=regrow&regrowMinutes=1
      Spiderwebs and blossom: ?border=spiderweb&mode=once&growTime=60
      Calendar: ?calendar=southern hemisphere  or  ?calendar=swedish
+     Holidays: ?holidays=usa&testDate=2027-07-04T22:30  or  ?holidays=uk,norway&testDate=2027-05-17
      Daily borders: ?testDate=2027-10-10T21:45  or  ?daily=all&testDate=2027-12-24T21:45  or  ?daily=never
      The place is Greenwich, unless the address has another one: ?lat=40&lon=-75 -->
 <html lang="en">
@@ -16,7 +17,9 @@
 	html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #999; font: 18px sans-serif; }
 	#panel { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; }
 	#help { max-width: 520px; text-align: center; line-height: 1.4; }
-	#buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 520px; }
+	#buttons { display: grid; grid-template-columns: max-content 1fr; gap: 14px 12px; max-width: min(780px, 100vw - 150px); }
+	#buttons span { padding-top: 7px; text-align: right; }
+	#buttons div { display: flex; flex-wrap: wrap; gap: 8px; }
 	button, select { font: inherit; color: #ddd; background: #222; border: 1px solid #555; border-radius: 6px; padding: 6px 12px; }
 	.sample { position: absolute; top: 62px; left: 60px; }
 </style>
@@ -44,6 +47,7 @@
 	const settings = Object.fromEntries(new URLSearchParams(location.search));
 	for (const key of ["lat", "lon", "brightness", "renderScale", "maxFps", "fadeTime", "demo"]) if (key in settings) settings[key] = Number(settings[key]);
 	if (settings.trainDays) settings.trainDays = [settings.trainDays];
+	if (settings.holidays) settings.holidays = settings.holidays.split(",");
 	settings.frost = { mode: "cycle", growTime: 20 };	// shorter than on a mirror, to see it grow and melt soon
 	for (const key of ["mode", "growTime", "regrowMinutes"]) if (key in settings) settings.frost[key] = settings[key];
 	settings.spiderweb = { ...settings.frost };
@@ -76,16 +80,31 @@
 		mirrorModule.build();	// start again, also when the border was already there
 	};
 
-	const add = (text, action) => {
-		const button = document.createElement("button");
-		button.textContent = text;
-		button.onclick = action;
-		document.getElementById("buttons").append(button);
+	// One row of buttons with a name in front of it. buttons: [text, what it does]
+	const addGroup = (name, buttons) => {
+		const title = document.createElement("span"), row = document.createElement("div");
+		title.textContent = name;
+		for (const [text, action] of buttons) {
+			const button = document.createElement("button");
+			button.textContent = text;
+			button.onclick = action;
+			row.append(button);
+		}
+		document.getElementById("buttons").append(title, row);
 	};
-	add("calendar", () => mirrorModule.notificationReceived("SEASONAL_BORDER_RESET"));
-	add("demo", () => mirrorModule.notificationReceived("SEASONAL_BORDER_DEMO", { seconds: 12 }));
-	for (const border of [...BordersCalendar.names, "none"]) add(border, () => mirrorModule.notificationReceived("SEASONAL_BORDER_SET", { border }));
-	setInterval(() => { document.getElementById("status").textContent = `Now: ${mirrorModule.shown?.border}`; }, 250);
+	const show = (border, country) => () => mirrorModule.notificationReceived("SEASONAL_BORDER_SET", { border, country });
+	const { names, daily, countries } = BordersCalendar;
+	addGroup("Show", [
+		["calendar", () => mirrorModule.notificationReceived("SEASONAL_BORDER_RESET")],
+		["demo", () => mirrorModule.notificationReceived("SEASONAL_BORDER_DEMO", { seconds: 12 })],
+		["none", show("none")]
+	]);
+	addGroup("Seasons", names.filter((name) => !daily.includes(name) && !countries[name]).map((name) => [name, show(name)]));
+	addGroup("Daily", daily.map((name) => [name, show(name)]));
+	addGroup("Flags", [...countries.flags.map((country) => [country, show("flags", country)]), ["all together", show("flags")]]);
+	addGroup("Fireworks", [...countries.fireworks.map((country) => [country, show("fireworks", country)]), ["many colours", show("fireworks")]]);
+	const label = ({ border, country }) => (country ? `${border} ${country}` : border);
+	setInterval(() => { document.getElementById("status").textContent = `Now: ${label(mirrorModule.shown ?? {})}`; }, 250);
 </script>
 </body>
 </html>

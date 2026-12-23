@@ -2,10 +2,11 @@
 
    createBorder(name, still, W, H, options) paints the parts that never move on the canvas "still", once, and returns
    { fps, draw(c, t, { temperature, presents, progress, moon, south }) } for the moving parts: c is the other canvas, t the time in seconds.
+   options.country chooses the flags and the fireworks.
    Everything stays within 110 px of the edge, and almost everything within 60 px, clear of the text. */
 const TAU = Math.PI * 2;
 const newCanvas = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 // Seeded random numbers, so every reload draws the same frost.
 function seeded(seed) {
@@ -1271,6 +1272,447 @@ function createBorder(name, still, W, H, options = {}) {
 		} };
 	}
 
+	/* ---------- The holidays. First some helpers ---------- */
+	function dot(c, x, y, r, fill) { c.fillStyle = fill; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
+	// A curved blade of grass, pointed at the top
+	function blade(c, x, y, tall, lean, w, colour) {
+		c.fillStyle = colour; c.beginPath(); c.moveTo(x - w, y);
+		c.quadraticCurveTo(x - w * .6 + lean * .3, y - tall * .6, x + lean, y - tall);
+		c.quadraticCurveTo(x + w * .8 + lean * .3, y - tall * .55, x + w, y); c.fill();
+	}
+
+	/* ---------- Flags: on a line around the mirror, and on sticks along the bottom. Without a country, those of all of them in turn ---------- */
+	const LEAF = new Path2D("M4890 4430l-45-863a95 95 0 0 1 111-98l859 151-116-320a65 65 0 0 1 20-73l941-762-212-99a65 65 0 0 1-34-79l186-572-542 115a65 65 0 0 1-73-38l-105-247-423 454a65 65 0 0 1-111-57l204-1052-327 189a65 65 0 0 1-91-27l-332-652-332 652a65 65 0 0 1-91 27l-327-189 204 1052a65 65 0 0 1-111 57l-423-454-105 247a65 65 0 0 1-73 38l-542-115 186 572a65 65 0 0 1-34 79l-212 99 941 762a65 65 0 0 1 20 73l-116 320 859-151a95 95 0 0 1 111 98l-45 863z");
+	const FLAGS = {
+		// w, h = size on the mirror in the real proportions, pennants = the colours in between
+		norway: { w: 60.5, h: 44, pennants: ["#ba0c2f", "#f4f4f4", "#1c3f94"], paint (c, w, h) {
+			const u = w / 22;
+			c.fillStyle = "#ba0c2f"; c.fillRect(0, 0, w, h);
+			c.fillStyle = "#fff"; c.fillRect(6 * u, 0, 4 * u, h); c.fillRect(0, 6 * u, w, 4 * u);
+			c.fillStyle = "#00205b"; c.fillRect(7 * u, 0, 2 * u, h); c.fillRect(0, 7 * u, w, 2 * u);
+		} },
+		sweden: { w: 64, h: 40, pennants: ["#fecc02", "#1a7fbd"], paint (c, w, h) {		// 5 + 2 + 9 wide, 4 + 2 + 4 high
+			const u = w / 16;
+			c.fillStyle = "#006aa7"; c.fillRect(0, 0, w, h);
+			c.fillStyle = "#fecc02"; c.fillRect(5 * u, 0, 2 * u, h); c.fillRect(0, 4 * u, w, 2 * u);
+		} },
+		canada: { w: 76, h: 38, pennants: ["#d80621", "#f4f4f4"], paint (c, w, h) {
+			c.fillStyle = "#fff"; c.fillRect(0, 0, w, h);
+			c.fillStyle = "#d80621"; c.fillRect(0, 0, w / 4, h); c.fillRect(w * 3 / 4, 0, w / 4, h);
+			c.save(); c.scale(w / 9600, h / 4800); c.fill(LEAF); c.restore();
+		} },
+		usa: { w: 76, h: 40, pennants: ["#b31942", "#f4f4f4", "#1f4390"], paint (c, w, h) {
+			for (let i = 0; i < 13; i++) { c.fillStyle = i % 2 ? "#fff" : "#b31942"; c.fillRect(0, i * h / 13, w, h / 13 + .2); }
+			const cw = w * .4, ch = h * 7 / 13;
+			c.fillStyle = "#0a3161"; c.fillRect(0, 0, cw, ch);
+			c.fillStyle = "#fff";
+			for (let row = 1; row <= 9; row++) for (let col = 1; col <= 11; col++) {
+				if ((row + col) % 2) continue;		// 50 stars, in rows of 6 and 5
+				c.beginPath();
+				for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = h * .0308 * (i % 2 ? .42 : 1); c.lineTo(col * cw / 12 + r * Math.cos(a), row * ch / 10 + r * Math.sin(a)); }
+				c.fill();
+			}
+		} },
+		denmark: { w: 56, h: 42.4, pennants: ["#c8102e", "#f4f4f4"], paint (c, w, h) {		// 12 + 4 + 21 wide, 12 + 4 + 12 high
+			const u = w / 37;
+			c.fillStyle = "#c8102e"; c.fillRect(0, 0, w, h);
+			c.fillStyle = "#fff"; c.fillRect(12 * u, 0, 4 * u, h); c.fillRect(0, 12 * u, w, 4 * u);
+		} },
+		finland: { w: 66, h: 40.3, pennants: ["#f4f4f4", "#2456a8"], paint (c, w, h) {		// 5 + 3 + 10 wide, 4 + 3 + 4 high
+			const u = w / 18;
+			c.fillStyle = "#fff"; c.fillRect(0, 0, w, h);
+			c.fillStyle = "#002f6c"; c.fillRect(5 * u, 0, 3 * u, h); c.fillRect(0, 4 * u, w, 3 * u);
+		} },
+		france: { w: 62, h: 41.3, pennants: ["#1f5fb5", "#f4f4f4", "#ef4135"], paint (c, w, h) {
+			for (const [i, colour] of ["#0055a4", "#fff", "#ef4135"].entries()) { c.fillStyle = colour; c.fillRect(i * w / 3, 0, w / 3 + .2, h); }
+		} },
+		uk: { w: 76, h: 38, pennants: ["#c8102e", "#f4f4f4", "#1f4390"], paint (c, w, h) {
+			const line = (colour, width, path) => { c.strokeStyle = colour; c.lineWidth = width; c.stroke(new Path2D(path)); };
+			const diagonals = "M0 0L60 30M60 0L0 30", cross = "M30 0V30M0 15H60";
+			c.save(); c.scale(w / 60, h / 30);
+			c.beginPath(); c.rect(0, 0, 60, 30); c.clip();
+			c.fillStyle = "#012169"; c.fillRect(0, 0, 60, 30);
+			line("#fff", 6, diagonals);
+			// The red diagonals lie on one side of the white ones, and change sides in the middle
+			c.save(); c.clip(new Path2D("M30 15h30v15zv15h-30zh-30v-15zv-15h30z")); line("#c8102e", 4, diagonals); c.restore();
+			line("#fff", 10, cross); line("#c8102e", 6, cross);
+			c.restore();
+		} }
+	};
+	const ALL_FLAGS = ["norway", "uk", "sweden", "france", "canada", "finland", "usa", "denmark"];	// in this order when they hang together
+	function makeFlags(country) {
+		const SC = 2, FRAMES = 24, PAD = 8, rnd = seeded(1705);
+		// The waving is drawn once, as 24 pictures. hanging: from a line along the top, otherwise from a pole on the left
+		const wave = (flat, w, h, hanging) => Array.from({ length: FRAMES }, (_, k) => {
+			const f = newCanvas(Math.ceil((w + 2 * PAD) * SC), Math.ceil((h + 2 * PAD) * SC)), g = f.getContext("2d"), n = hanging ? h : w, phase = k / FRAMES * TAU;
+			for (let i = 0; i < n * SC; i++) {
+				const u = i / (n * SC), a = u * (hanging ? 3.2 : 6.5) - phase, off = (hanging ? 1.6 : 4) * Math.min(1, u * 1.6) * Math.sin(a) * SC;
+				const light = Math.min(1, u * 2.5) * Math.cos(a) * (hanging ? .16 : .3);
+				const [x, y, cw, ch] = hanging ? [PAD * SC + off, PAD * SC + i, w * SC, 1.6] : [PAD * SC + i, PAD * SC + off, 1.6, h * SC];
+				g.drawImage(flat, hanging ? 0 : i, hanging ? i : 0, hanging ? w * SC : 1, hanging ? 1 : h * SC, x, y, cw, ch);
+				g.fillStyle = light > 0 ? `rgba(255,255,255,${light * .5})` : `rgba(0,0,15,${-light * 1.3})`;
+				g.fillRect(x, y, hanging ? cw : 1, hanging ? 1 : ch);
+			}
+			return f;
+		});
+		const sets = (FLAGS[country] ? [country] : ALL_FLAGS).map((name) => {
+			const { w, h, pennants, paint } = FLAGS[name], flat = newCanvas(Math.ceil(w * SC), Math.ceil(h * SC)), fc = flat.getContext("2d");
+			fc.scale(SC, SC); paint(fc, w, h);
+			return { w, h, pennants, flying: wave(flat, w, h, false), hanging: wave(flat, w, h, true) };
+		});
+		const nth = (i) => sets[i % sets.length];
+
+		// The line along the top, in loops between hooks, with a flag in the middle of each and pennants beside it
+		const LOOPS = Math.max(2, Math.round(W / 180)), span = W / LOOPS, sag = (x) => { const u = (x % span) / span; return 5 + 34 * u * (1 - u); };
+		still.strokeStyle = "#8a7a62"; still.lineWidth = 1.8; still.beginPath();
+		for (let x = 0; x <= W; x += 4) still.lineTo(x, sag(x));
+		still.stroke();
+		const loop = Array.from({ length: LOOPS }, (_, i) => ({ set: nth(i), x: (i + .5) * span, p: rnd() * TAU }));
+		const small = [];
+		for (let i = 0; i < LOOPS; i++) for (const [j, f] of [.09, .9].entries()) small.push({ x: (i + f) * span, col: nth(i).pennants[(i * 2 + j) % nth(i).pennants.length], p: rnd() * TAU });
+
+		// Flags on both sides, on a line along the edge, and small ones on sticks along the bottom, as in a parade
+		const sides = [], N = Math.max(1, Math.round((H - 300) / 116));
+		for (const right of [false, true]) {
+			const x = right ? W - 5 : 5;
+			still.strokeStyle = "#8a7a62"; still.lineWidth = 1.8; still.beginPath(); still.moveTo(x, 0); still.lineTo(x, H); still.stroke();
+			for (let i = 0; i < N; i++) sides.push({ set: nth(i + (right ? sets.length >> 1 : 0)), right, x, y: 128 + (i + (right ? .5 : 0)) * (H - 300) / N, p: rnd() * TAU });
+		}
+		const M = Math.max(2, Math.round((W - 124) / 96) + 1);
+		const sticks = Array.from({ length: M }, (_, i) => ({ set: nth(i), x: 62 + i * (W - 124) / (M - 1), tall: 62 + rnd() * 16, lean: (rnd() - .5) * .3, p: rnd() * TAU, v: 1.5 + rnd() * .9, left: i < (M - 1) / 2 }));
+		const frame = (frames, t, p) => frames[Math.floor(((t * .55 + p / TAU) % 1) * FRAMES)];
+		const put = (c, { w, h }, img, scale = 1) => c.drawImage(img, -PAD * scale, -PAD * scale, (w + 2 * PAD) * scale, (h + 2 * PAD) * scale);
+		return { fps: 15, draw(c, t) {
+			for (const s of small) placed(c, s.x, sag(s.x), .1 * Math.sin(t * 1.3 + s.p), () => {
+				c.fillStyle = s.col; c.beginPath(); c.moveTo(-12, 0); c.lineTo(12, 0); c.lineTo(0, 31); c.fill();
+				c.fillStyle = "rgba(0,0,10,.18)"; c.beginPath(); c.moveTo(3, 0); c.lineTo(12, 0); c.lineTo(0, 31); c.fill();
+			});
+			for (const f of loop) placed(c, f.x, sag(f.x), .035 * Math.sin(t * 1.1 + f.p), () => { c.translate(-f.set.w / 2, 0); put(c, f.set, frame(f.set.hanging, t, f.p)); });
+			for (const f of sides) placed(c, f.x, f.y, 0, () => { c.scale(f.right ? -1 : 1, 1); put(c, f.set, frame(f.set.flying, t, f.p), 50 / f.set.w); });
+			for (const f of sticks) placed(c, f.x, H + 6, f.lean + .13 * Math.sin(t * f.v + f.p), () => {
+				c.strokeStyle = "#c9a873"; c.lineWidth = 2.6; c.lineCap = "round"; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -f.tall - 3); c.stroke();
+				dot(c, 0, -f.tall - 5, 2.6, "#e8c65a");
+				c.translate(0, -f.tall); c.scale(f.left ? -1 : 1, 1); put(c, f.set, frame(f.set.flying, t * 1.3, f.p), .72);
+			});
+		} };
+	}
+
+	/* ---------- Fireworks: bursts along the edges in the colours of the country. The UK has a bonfire below, the others small fountains ---------- */
+	const SHOWS = {
+		uk: { colours: ["255,196,84", "255,140,46", "255,226,160", "255,92,40"], bonfire: true },
+		canada: { colours: ["255,52,52", "255,240,236", "255,90,80", "255,214,190"] },
+		usa: { colours: ["255,58,66", "240,244,255", "74,128,255", "255,214,140"] },
+		france: { colours: ["70,120,255", "244,246,255", "255,66,60"] },
+		mix: { colours: ["255,196,84", "255,70,80", "90,150,255", "120,230,130"] }
+	};
+	function makeFireworks(country) {
+		const { colours, bonfire } = SHOWS[country] ?? SHOWS.mix, SLOTS = 14, PERIOD = 4.2, LIFE = 2.7, SIDES = [1, 3, 0, 1, 3, 1, 3, 0, 1, 3, 1, 3, 1, 3], glows = colours.map((rgb) => glowSprite(rgb, 68));
+		const N = Math.max(2, Math.round(W / 216)), shows = new Map();
+		// Each slot fires every 4 seconds, somewhere else each time
+		function shot(slot, n) {
+			const key = slot + n * SLOTS;
+			if (shows.has(key)) return shows.get(key);
+			const rnd = seeded((Math.imul(key + 1, 0x9E3779B1) >>> 2) + 1); rnd(); rnd(); rnd();
+			const side = SIDES[slot], kind = ["ball", "ball", "ring", "willow"][Math.floor(rnd() * 4)];
+			const depth = 28 + rnd() * 12;
+			const p = side === 0 ? { x: 90 + rnd() * (W - 180), y: depth } : { x: side === 3 ? depth : W - depth, y: 110 + rnd() * Math.max(60, H - (bonfire ? 620 : 480)) };
+			const a = Math.floor(rnd() * colours.length), b = Math.floor(rnd() * colours.length), size = (kind === "willow" ? 58 : 52 + rnd() * 14) * (side ? 1 : .85), sparks = [];
+			const count = kind === "ring" ? 34 : 76;
+			for (let i = 0; i < count; i++) {
+				const ang = i / count * TAU + rnd() * .12, far = kind === "ring" ? 1 : Math.sqrt(1 - Math.pow(rnd() * .97, 2));
+				sparks.push({ dx: Math.cos(ang) * size * far, dy: Math.sin(ang) * size * far * (kind === "ring" ? .62 : 1), col: kind === "willow" ? 0 : i % 3 ? a : b, p: rnd() * TAU, life: .75 + rnd() * .25 });
+			}
+			const s = { ...p, side, kind, a, sparks, wait: rnd() * 1.1 };
+			shows.set(key, s);
+			if (shows.size > 40) shows.delete(shows.keys().next().value);
+			return s;
+		}
+		const place = (s, q, age) => { const k = 1 - Math.exp(-3.4 * age); return [s.x + q.dx * k, s.y + q.dy * k + (s.side === 0 ? 1.5 : s.kind === "willow" ? 20 : 9) * age * age]; };
+
+		const flames = [], embers = [], rnd = seeded(511), hot = bonfire && ["255,236,150", "255,150,40", "235,70,20"].map((rgb) => glowSprite(rgb, 40));
+		if (bonfire) {
+			const g = still.createRadialGradient(W / 2, H + 20, 10, W / 2, H + 20, 520);
+			g.addColorStop(0, "rgba(255,130,40,.6)"); g.addColorStop(.4, "rgba(230,80,20,.2)"); g.addColorStop(1, "rgba(200,60,10,0)");
+			still.save(); still.beginPath(); still.rect(0, H - 95, W, 95); still.clip(); still.translate(0, H * .8); still.scale(1, .2); still.fillStyle = g; still.fillRect(0, H - 520, W, 540); still.restore();
+			for (let i = 0; i < 130; i++) flames.push({ x: (rnd() + rnd() - 1) * 98, v: .75 + rnd() * .7, p: rnd() });
+			for (let i = 0; i < 26; i++) embers.push({ x: (rnd() - .5) * 760, v: .16 + rnd() * .16, p: rnd(), w: rnd() * TAU });
+		}
+		const logs = (c) => {
+			for (const [x, ang, l, r] of [[-78, -.5, 120, 8], [78, .5, 120, 8], [-40, -.95, 108, 7], [44, .9, 108, 7], [0, .06, 210, 9], [-12, -.1, 150, 7]]) placed(c, W / 2 + x, H - 12 - (Math.abs(ang) > .3 ? 14 : 0), -ang, () => {
+				c.fillStyle = "#2c1609"; c.beginPath(); c.roundRect(-l / 2, -r, l, 2 * r, r); c.fill();
+				c.fillStyle = "rgba(255,110,30,.16)"; c.beginPath(); c.roundRect(-l / 2 + 4, -r + 1, l - 8, 3, 2); c.fill();
+			});
+		};
+		return { fps: 24, draw(c, t) {
+			const base = c.globalAlpha;
+			c.lineCap = "round";
+			c.globalCompositeOperation = "lighter";
+			for (let slot = 0; slot < SLOTS; slot++) {
+				const time = t + slot * PERIOD / SLOTS + 100, n = Math.floor(time / PERIOD), s = shot(slot, n), age = time - n * PERIOD - s.wait - .6;
+				if (age < 0) {		// the rocket, only up the sides, so it never crosses the text
+					if (age < -.6 || s.side === 0) continue;
+					const y = s.y + 250 * Math.pow(-age / .6, 1.5), tail = c.createLinearGradient(0, y, 0, y + 70);
+					tail.addColorStop(0, "rgba(255,225,160,.9)"); tail.addColorStop(1, "rgba(255,150,60,0)");
+					c.strokeStyle = tail; c.lineWidth = 2.4; c.beginPath(); c.moveTo(s.x, y); c.lineTo(s.x + 2 * Math.sin(y * .1), y + 70); c.stroke();
+					continue;
+				}
+				if (age > LIFE) continue;
+				const flash = Math.exp(-age * 2.6);
+				c.globalAlpha = base * flash * .9; c.drawImage(glows[s.a], s.x - 68, s.y - 68);
+				for (const q of s.sparks) {
+					const u = age / (LIFE * q.life);
+					if (u > 1) continue;
+					const crackle = u > .55 ? .45 + .55 * Math.sin(t * 38 + q.p) : 1, [x, y] = place(s, q, age), [x0, y0] = place(s, q, Math.max(0, age - (s.kind === "willow" ? .4 : .2)));
+					c.globalAlpha = base * clamp((1 - u) * 1.7) * clamp(crackle, .1, 1);
+					c.strokeStyle = `rgb(${colours[q.col]})`; c.lineWidth = s.kind === "willow" ? 1.5 : 2.1;
+					c.beginPath(); c.moveTo(x0, y0); c.lineTo(x + .1, y); c.stroke();
+					if (u < .5) { c.fillStyle = "#fff"; c.fillRect(x - .9, y - .9, 1.8, 1.8); }
+				}
+			}
+			c.globalAlpha = base;
+			if (bonfire) {
+				c.globalCompositeOperation = "source-over"; logs(c); c.globalCompositeOperation = "lighter";
+				for (const f of flames) {
+					const u = (t * f.v + f.p) % 1, tall = (90 - Math.abs(f.x) * .62) * (.86 + .14 * Math.sin(t * 6 + f.x * .09)), r = (25 - 18 * u) * (1 - Math.abs(f.x) / 240);
+					const x = W / 2 + f.x * (1 - .5 * u) + 4 * u * Math.sin(t * 7 + f.x * .12 - u * 6), y = H - 10 - tall * u;
+					c.globalAlpha = base * .5 * Math.sin(Math.PI * Math.min(1, u * .95 + .14)); c.drawImage(hot[u < .2 ? 0 : u < .6 ? 1 : 2], x - r, y - r * 1.5, 2 * r, 3 * r);
+				}
+				for (const e of embers) {
+					const u = (t * e.v + e.p) % 1, x = W / 2 + e.x * (.25 + .75 * u) + 10 * Math.sin(t * 1.7 + e.w), y = H - 24 - 80 * u;
+					c.globalAlpha = base * (1 - u) * (.6 + .4 * Math.sin(t * 9 + e.w)); c.fillStyle = "#ffb050"; c.fillRect(x - 1.2, y - 1.2, 2.4, 2.4);
+				}
+			} else {
+				// Small fountains along the bottom
+				for (let i = 0; i < N; i++) {
+						const x0 = (i + .5) * W / N;
+					c.globalAlpha = base * (.5 + .12 * Math.sin(t * 11 + i)); c.drawImage(glows[i % glows.length], x0 - 50, H - 50, 100, 100);
+					for (let k = 0; k < 60; k++) {
+						const u = (t * (.8 + .3 * ((k * .377) % 1)) + k * .618 + i * .13) % 1, spread = Math.sin(k * 12.9898 + i * 4.1) * 62, tall = 62 + 26 * Math.cos(k * 7.3);
+						const at = (v) => [x0 + spread * v, H - 2 - 4 * tall * v * (1 - v * .85) * .82], [x, y] = at(u), [x1, y1] = at(Math.max(0, u - .07));
+						c.globalAlpha = base * Math.pow(1 - u, .8); c.strokeStyle = `rgb(${colours[(i + (k % 3 ? 0 : 1)) % colours.length]})`; c.lineWidth = 1.7;
+						c.beginPath(); c.moveTo(x1, y1); c.lineTo(x, y); c.stroke();
+					}
+				}
+			}
+			c.globalAlpha = base; c.globalCompositeOperation = "source-over";
+		} };
+	}
+
+	/* ---------- Harvest: wheat and leaves around the mirror, pumpkins and corn along the bottom ---------- */
+	function wheat(c, l, light) {		// an ear on its stalk, pointing up. l = length of the ear
+		c.lineCap = "round";
+		c.strokeStyle = `hsl(42,48%,${light - 14}%)`; c.lineWidth = 1.7; c.beginPath(); c.moveTo(0, l * 1.1); c.quadraticCurveTo(2, l * .4, 0, 0); c.stroke();
+		const rows = Math.round(l / 5.2);
+		for (let i = 0; i < rows; i++) {
+			const y = -i * l / rows, wide = 1 - .45 * i / rows;
+			c.strokeStyle = `hsla(45,60%,${light + 8}%,.55)`; c.lineWidth = .7;
+			for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 3, y - 3); c.lineTo(s * (8 + 3 * wide), y - 21); c.stroke(); }
+			for (const s of [-1, 1]) {
+				c.fillStyle = `hsl(${40 + (i % 2) * 3},${64}%,${light + (s > 0 ? -5 : 4)}%)`;
+				c.beginPath(); c.ellipse(s * 3.3 * wide, y - 3, 2.7 * wide, 5, s * .42, 0, TAU); c.fill();
+			}
+		}
+		c.fillStyle = `hsl(43,66%,${light + 4}%)`; c.beginPath(); c.ellipse(0, -l - 1, 2, 4.6, 0, 0, TAU); c.fill();
+	}
+	function pumpkin(c, r, [hue, sat, light], flat = .78) {		// stands on y = 0
+		const h = r * flat;
+		for (const u of [-.72, .72, -.42, .42, 0]) {
+			const g = c.createRadialGradient(u * r - r * .12, -h * 1.35, 1, u * r, -h, r * .95);
+			g.addColorStop(0, `hsl(${hue + 5},${sat}%,${light + 15}%)`); g.addColorStop(.55, `hsl(${hue},${sat}%,${light}%)`); g.addColorStop(1, `hsl(${hue - 6},${sat}%,${light * .48}%)`);
+			c.fillStyle = g; c.beginPath(); c.ellipse(u * r, -h, r * (.42 - Math.abs(u) * .12), h * (1 - Math.abs(u) * .16), 0, 0, TAU); c.fill();
+		}
+		c.strokeStyle = "#6f7a35"; c.lineWidth = r * .16; c.lineCap = "round"; c.beginPath(); c.moveTo(0, -2 * h + 2); c.quadraticCurveTo(1, -2 * h - r * .2, r * .2, -2 * h - r * .3); c.stroke();
+	}
+	function corn(c, l) {		// pointing up, with open husks
+		c.save(); c.beginPath(); c.moveTo(-9, 0); c.bezierCurveTo(-12, -l * .5, -8, -l * .9, 0, -l); c.bezierCurveTo(8, -l * .9, 12, -l * .5, 9, 0); c.closePath();
+		c.fillStyle = "#a86f12"; c.fill(); c.clip();
+		for (let y = 0; y < l; y += 4.4) for (let i = -3; i <= 3; i++) {
+			c.fillStyle = `hsl(${43 + (i * 7 + y) % 5},88%,${62 - Math.abs(i) * 7}%)`;
+			c.beginPath(); c.ellipse(i * 3.4, -y - (i % 2 ? 2.2 : 0), 1.75, 2.1, 0, 0, TAU); c.fill();
+		}
+		c.restore();
+		for (const [s, col] of [[-1, "#8f9a4a"], [1, "#a6ad5c"]]) {
+			c.fillStyle = col; c.beginPath(); c.moveTo(s * 2, 6); c.quadraticCurveTo(s * 20, -l * .25, s * 19, -l * .72); c.quadraticCurveTo(s * 7, -l * .3, s * 2, 6); c.fill();
+			c.strokeStyle = "rgba(60,70,20,.5)"; c.lineWidth = .8; c.beginPath(); c.moveTo(s * 3, 2); c.quadraticCurveTo(s * 15, -l * .25, s * 18, -l * .66); c.stroke();
+		}
+	}
+	function mapleish(c, r, [hue, sat, light]) {		// an autumn leaf, with the stalk down
+		c.save(); c.scale(r / 2350, r / 2350); c.translate(-4800, -2600);
+		c.fillStyle = `hsl(${hue},${sat}%,${light}%)`; c.fill(LEAF); c.restore();
+		c.strokeStyle = `hsla(${hue},${sat}%,${light * .5}%,.8)`; c.lineWidth = .9;
+		for (const a of [-1.05, 0, 1.05]) { c.beginPath(); c.moveTo(0, r * .42); c.lineTo(Math.sin(a) * r * .7, r * .15 - Math.cos(a) * r * .72); c.stroke(); }
+	}
+	function makeHarvest() {
+		const c = still, rnd = seeded(2511), LEAVES = [[12, 74, 40], [24, 82, 46], [36, 84, 48], [4, 66, 34], [46, 70, 46]];
+		// Wheat along the top and the sides. Everything points up, and at the top to the middle
+		const bind = (s, way) => {
+			const p = along(s, 13 + 5 * Math.sin(s * .02) + rnd() * 9), up = p.h === 0 ? (p.x < W / 2 ? Math.PI / 2 : -Math.PI / 2) : 0;
+			placed(c, p.x, p.y, up + (way ? .3 : -.3) * (.5 + rnd() * .8), () => wheat(c, 34 + rnd() * 12, 44 + rnd() * 16));
+		};
+		const steps = [];
+		for (let y = 30; y < H - 70; y += 24) steps.push(PERIM - y, W + y);
+		steps.sort((a, b) => along(a).y - along(b).y);		// the lower ones cover the stalks of those above
+		const top = []; for (let d = 14; d < W / 2 - 14; d += 24) top.push(W / 2 - d, W / 2 + d);
+		for (const [i, s] of [...top, ...steps].entries()) bind(s, Math.floor(i / 2) % 2 === 0);
+		// Leaves and berries in between
+		const spots = [], across = Math.max(2, Math.round(W / 270)), down = Math.max(2, Math.round(H / 213));
+		for (let i = 0; i <= across; i++) spots.push(i * W / across);
+		for (let i = 1; i < down; i++) spots.push(W + i * (H - 60) / down, PERIM - i * (H - 60) / down);
+		for (const s of spots) {
+			for (let i = 0; i < 4; i++) { const p = along(s + (i - 1.5) * 19, 15 + rnd() * 20); placed(c, p.x, p.y, rnd() * TAU, () => mapleish(c, 15 + rnd() * 6, LEAVES[Math.floor(rnd() * 5)])); }
+			for (let i = 0; i < 6; i++) { const p = along(s + (rnd() - .5) * 34, 14 + rnd() * 26), r = 3.6 + rnd() * 1.6; dot(c, p.x, p.y, r, "#a31a1f"); dot(c, p.x - r * .3, p.y - r * .35, r * .3, "rgba(255,210,200,.8)"); }
+		}
+		// Along the bottom: wheat behind, then the vegetables, then leaves in front
+		for (let x = 14; x < W; x += 19) placed(c, x, H - 26 - rnd() * 14, (rnd() - .5) * .7, () => wheat(c, 34 + rnd() * 8, 38 + rnd() * 12));
+		const ORANGE = [25, 88, 47], DEEP = [17, 84, 40], CREAM = [42, 46, 74], GREEN = [96, 34, 30], GOLD = [38, 88, 52];
+		const row = [["p", 62, 48, ORANGE], ["c", 128, 58, -.55], ["c", 150, 62, .25], ["p", 214, 36, CREAM], ["p", 290, 45, DEEP, .62], ["c", 356, 58, -.3], ["p", 406, 27, GREEN, .8], ["p", 474, 42, GOLD],
+			["p", 556, 54, ORANGE], ["c", 632, 60, .5], ["p", 676, 30, CREAM, .7], ["p", 744, 40, GREEN, .66], ["c", 806, 62, -.35], ["c", 834, 56, .4], ["p", 896, 43, DEEP], ["p", 962, 29, GOLD, .8], ["p", 1026, 47, ORANGE, .7]];
+		// The row is made for 1080 px. A wider mirror gets it more than once
+		const times = Math.max(1, Math.round(W / 1080)), f = W / times / 1080;
+		for (let k = 0; k < times; k++) for (const [kind, x, size, a, b] of row.filter((r) => r[0] === "c").concat(row.filter((r) => r[0] === "p"))) {
+			placed(c, (x + k * 1080) * f, H - 5, kind === "c" ? a : 0, () => (kind === "c" ? corn(c, size) : pumpkin(c, size, a, b)));
+		}
+		for (let x = 4; x < W; x += 24) placed(c, x + rnd() * 12, H - 4 - rnd() * 8, rnd() * TAU, () => mapleish(c, 13 + rnd() * 6, LEAVES[Math.floor(rnd() * 5)]));
+		for (let k = 0; k < times; k++) for (const x0 of [176, 330, 440, 610, 780, 930]) {
+			const x = (x0 + k * 1080) * f;
+			 dot(c, x, H - 12, 11, "#a81c1c"); dot(c, x - 3.5, H - 16, 3, "rgba(255,190,170,.6)"); c.strokeStyle = "#4b3418"; c.lineWidth = 1.8; c.beginPath(); c.moveTo(x, H - 21); c.lineTo(x + 3, H - 27); c.stroke(); }
+
+		const sun = glowSprite("255,206,110", 80), dust = Array.from({ length: 60 }, () => ({ s: rnd() * PERIM, d: 6 + rnd() * 54, v: 4 + rnd() * 9, p: rnd() * TAU }));
+		const falling = Array.from({ length: 9 }, (_, i) => ({ right: i % 2, d: 14 + rnd() * 34, v: 26 + rnd() * 16, p: rnd(), col: LEAVES[i % 5], r: 11 + rnd() * 4 }));
+		function mouse(g, t) {		// 26 px long, running to the right
+			g.strokeStyle = "#b98d7c"; g.lineWidth = 1.7; g.lineCap = "round"; g.beginPath(); g.moveTo(-11, -4); g.quadraticCurveTo(-22, -3 + 3 * Math.sin(t * 9), -30, -8); g.stroke();
+			g.scale(1.25, 1.25); g.fillStyle = "#b9ada2"; g.beginPath(); g.ellipse(0, -7, 12, 7, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(11, -8, 7, 4.8, .25, 0, TAU); g.fill();
+			dot(g, 7, -13, 4.2, "#cbbfb4"); dot(g, 7, -13, 2.4, "#d9a392"); dot(g, 13.5, -9.5, 1.2, "#120c08"); dot(g, 18, -7, 1.3, "#e0a09a");
+			for (const x of [-7, -2, 5]) { g.strokeStyle = "#8d8178"; g.lineWidth = 2; g.beginPath(); g.moveTo(x, -2); g.lineTo(x + 3 * Math.sin(t * 22 + x), 0); g.stroke(); }
+		}
+		return { fps: 20, draw(m, t) {
+			const base = m.globalAlpha;
+			m.globalCompositeOperation = "lighter";		// two soft patches of sun that travel around over the wheat
+			for (const o of [0, PERIM / 2]) for (let i = -3; i <= 3; i++) { const p = along(t * 46 + o + i * 46, 22); m.globalAlpha = base * .2 * Math.cos(i * .42); m.drawImage(sun, p.x - 80, p.y - 80); }
+			m.fillStyle = "#ffdf95";
+			for (const q of dust) { const p = along(q.s + t * q.v, q.d + 5 * Math.sin(t * .8 + q.p)); m.globalAlpha = base * Math.pow(Math.max(0, Math.sin(t * .9 + q.p)), 2) * .85; m.fillRect(p.x - 1.1, p.y - 1.1, 2.2, 2.2); }
+			m.globalCompositeOperation = "source-over"; m.globalAlpha = base;
+			for (const f of falling) {
+				const y = (t * f.v + f.p * (H + 60)) % (H + 60) - 30, x = f.d + 12 * Math.sin(y * .02 + f.p * 9);
+				placed(m, f.right ? W - x : x, y, 1.1 * Math.sin(y * .024 + f.p * 5), () => { m.scale(.45 + .55 * Math.abs(Math.cos(y * .016 + f.p * 7)), 1); mapleish(m, f.r, f.col); });
+			}
+			// A mouse runs past every 24 seconds, and stops to look
+			const u = (t % 24) - 5, stop = clamp(u - 5, 0, 2), run = u - stop;
+			if (u > 0) { const x = -30 + run * 105; if (x < W + 40) placed(m, x, H - 1, 0, () => mouse(m, stop > 0 && stop < 2 ? 0 : t)); }
+		} };
+	}
+
+	/* ---------- Easter: twigs with hanging eggs, and a bed of flowers with chicks and a rabbit ---------- */
+	const PASTEL = [["#f3a6bd", "#fff3f6"], ["#8fc9ec", "#fdfdf0"], ["#f7dc6f", "#ef8f5a"], ["#a9d98c", "#fff7c8"], ["#c3a4e6", "#fbe9ff"], ["#f6a96b", "#fff2d0"]];
+	function egg(c, r, [main, extra], pattern) {		// the middle is at 0, 0. r = half the width
+		const path = () => { c.beginPath(); c.moveTo(0, -r * 1.42); c.bezierCurveTo(r * .8, -r * 1.42, r * 1.06, -r * .1, r, r * .28); c.bezierCurveTo(r * .9, r * 1.42, -r * .9, r * 1.42, -r, r * .28); c.bezierCurveTo(-r * 1.06, -r * .1, -r * .8, -r * 1.42, 0, -r * 1.42); c.closePath(); };
+		c.save(); path(); c.fillStyle = main; c.fill(); c.clip();
+		c.fillStyle = c.strokeStyle = extra; c.lineWidth = r * .2;
+		const zigzag = (y) => { c.beginPath(); for (let i = -4; i <= 4; i++) c.lineTo(i * r * .3, y + (i % 2 ? -.16 : .16) * r); c.stroke(); };
+		if (pattern === 0) for (const y of [-.72, .02, .76]) c.fillRect(-r * 1.2, y * r - r * .13, 2.4 * r, r * .26);
+		if (pattern === 1) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { c.beginPath(); c.arc((i + (j % 2 ? .5 : 0)) * r * .62, j * r * .5, r * .13, 0, TAU); c.fill(); }
+		if (pattern === 2) { zigzag(-r * .5); zigzag(r * .45); for (const x of [-.6, -.2, .2, .6]) { c.beginPath(); c.arc(x * r, 0, r * .11, 0, TAU); c.fill(); } }
+		if (pattern === 3) { c.fillRect(-r * 1.2, -r * .42, 2.4 * r, r * .1); c.fillRect(-r * 1.2, r * .5, 2.4 * r, r * .1); for (const x of [-.62, 0, .62]) { for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(x * r + Math.cos(i * TAU / 5) * r * .17, r * .1 + Math.sin(i * TAU / 5) * r * .17, r * .12, 0, TAU); c.fill(); } } c.fillStyle = main; for (const x of [-.62, 0, .62]) { c.beginPath(); c.arc(x * r, r * .1, r * .09, 0, TAU); c.fill(); } }
+		const g = c.createRadialGradient(-r * .38, -r * .6, r * .1, 0, 0, r * 1.5);
+		g.addColorStop(0, "rgba(255,255,255,.6)"); g.addColorStop(.3, "rgba(255,255,255,.06)"); g.addColorStop(.6, "rgba(40,20,60,.06)"); g.addColorStop(1, "rgba(30,10,50,.62)");
+		c.fillStyle = g; c.fillRect(-r * 1.3, -r * 1.6, r * 2.6, r * 3.2); c.restore();
+	}
+	function daffodil(c, r) {
+		for (let i = 0; i < 6; i++) placed(c, 0, 0, i * TAU / 6, () => { c.fillStyle = i % 2 ? "#ffe873" : "#f7d63f"; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(r * .55, -r * .55, 0, -r * 1.12); c.quadraticCurveTo(-r * .55, -r * .55, 0, 0); c.fill(); });
+		dot(c, 0, 0, r * .46, "#f08a1c"); for (let i = 0; i < 9; i++) dot(c, Math.cos(i * TAU / 9) * r * .43, Math.sin(i * TAU / 9) * r * .43, r * .12, "#fba02c"); dot(c, 0, 0, r * .28, "#b95a0c");
+	}
+	function tulip(c, r, col, dark) {		// the stalk is at 0, 0
+		c.fillStyle = dark; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(s * r * 1.15, -r * .1, s * r * .95, -r * 1.3, s * r * .62, -r * 1.75); c.quadraticCurveTo(s * r * .1, -r * 1.2, 0, 0); c.fill(); }
+		c.fillStyle = col; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(r * .85, -r * .3, r * .55, -r * 1.3, 0, -r * 1.8); c.bezierCurveTo(-r * .55, -r * 1.3, -r * .85, -r * .3, 0, 0); c.fill();
+	}
+	function makeEaster() {
+		const c = still, rnd = seeded(328), eggs = [];
+		// Birch twigs with buds and young leaves, along the top and down the sides
+		function twig(x, y, ang, len, width, depth) {
+			const n = Math.round(len / 9), bend = (rnd() - .5) * .05, way = ang; c.lineCap = "round";
+			for (let i = 0; i < n; i++) {
+				const x2 = x + Math.cos(ang) * 9, y2 = y + Math.sin(ang) * 9;
+				c.strokeStyle = depth ? "#7d5b44" : "#6b4a38"; c.lineWidth = Math.max(1, width * (1 - .75 * i / n));
+				c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke();
+				x = x2; y = y2; ang += (depth ? bend : (way - ang) * .3) + (rnd() - .5) * (depth ? .09 : .16);
+				if (depth && Math.min(x, W - x, y) > 46) return;
+				if (depth < 1 && i > 1 && i % 4 === 0) twig(x, y, ang + (i % 8 ? 1 : -1) * (.45 + rnd() * .3), len * .22 + rnd() * 22, width * .5, depth + 1);
+				if (i > 1 && rnd() < (depth ? .55 : .35)) {
+					const s = rnd() < .5 ? -1 : 1;
+					placed(c, x, y, ang + s * .75, () => {
+						if (rnd() < .6) { c.fillStyle = `hsl(${88 + rnd() * 18},52%,${40 + rnd() * 16}%)`; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(6, -6, 14, 0); c.quadraticCurveTo(6, 6, 0, 0); c.fill(); }
+						else { c.fillStyle = "#c9c4bd"; c.beginPath(); c.ellipse(6, 0, 6, 3.6, 0, 0, TAU); c.fill(); c.fillStyle = "rgba(255,255,255,.65)"; c.beginPath(); c.ellipse(6.5, -1.2, 4, 1.6, 0, 0, TAU); c.fill(); }
+					});
+				}
+			}
+		}
+		for (let d = -10; d < W / 2 - 100; d += 280) { twig(d, d < 0 ? 9 : 13, .02, 300, d < 0 ? 6 : 5, 0); twig(W - d, d < 0 ? 9 : 13, Math.PI - .02, 300, d < 0 ? 6 : 5, 0); }
+		for (const right of [false, true]) for (let i = 0; 330 + i * 285 < H - 100; i++) { const x = right ? W - 7 : 7; twig(x, 330 + i * 285, -Math.PI / 2 + (right ? -.03 : .03), 300, 5.5, 0); }
+		// The feathers that belong on Easter twigs in the Nordic countries
+		const feather = (x, y, ang, col) => placed(c, x, y, ang, () => {
+			c.strokeStyle = col; c.lineWidth = 1.2;
+			for (let i = 0; i < 26; i++) { const y0 = -i * 1.25, l = 9 * Math.sin(Math.PI * (i + 3) / 31) + 2; for (const s of [-1, 1]) { c.globalAlpha = .55 + rnd() * .4; c.beginPath(); c.moveTo(0, y0); c.quadraticCurveTo(s * l * .7, y0 - 2, s * l, y0 - 7 - rnd() * 3); c.stroke(); } }
+			c.globalAlpha = 1;
+		});
+		const FEATHERS = ["#ffd83d", "#ff7eb0", "#7fd0ff", "#a5e05f", "#ff9a3d"];
+		const rows = Math.max(0, Math.round((H - 400) / 228));
+		for (let i = 0; i < rows; i++) for (const right of [false, true]) feather(right ? W - 24 : 24, 250 + i * 228 + (right ? 95 : 0), (right ? -1 : 1) * (.5 + rnd() * .4), FEATHERS[(i * 2 + right) % 5]);
+		// Hanging eggs
+		const times = Math.max(1, Math.round(W / 1080)), f = W / times / 1080;		// the rows below are made for 1080 px
+		const across = (list) => Array.from({ length: times }, (_, k) => list.map((x) => (x + k * 1080) * f)).flat();
+		for (const [i, x] of across([70, 190, 318, 452, 628, 762, 890, 1010]).entries()) eggs.push({ x, y: 13, l: [30, 22, 34, 24][i % 4], r: 12.5, col: PASTEL[i % 6], pat: i % 4, p: rnd() * TAU });
+		for (let i = 0; i < rows; i++) for (const right of [false, true]) eggs.push({ x: right ? W - 30 : 30, y: 160 + i * 228 + (right ? 95 : 0), l: 20, r: 13, col: PASTEL[(i + (right ? 3 : 1)) % 6], pat: (i + right) % 4, p: rnd() * TAU });
+
+		// Along the bottom: grass, flowers, painted eggs, and more grass in front
+		const grass = (g, from, tall, light) => { for (let x = -4; x < W + 4; x += 3.4) blade(g, x + rnd() * 3, H + 2, tall * (.55 + rnd() * .6), (rnd() - .5) * 16, 1.9, `hsl(${100 + rnd() * 24},${46 + rnd() * 14}%,${light + rnd() * 14}%)`); };
+		grass(c, 0, 58, 17);
+		const flowers = across([34, 122, 205, 262, 365, 440, 520, 600, 688, 762, 838, 928, 985, 1050]);
+		for (const [i, x] of flowers.entries()) {
+			const tall = 58 + rnd() * 20, lean = (rnd() - .5) * 14;
+			c.strokeStyle = "#5d9a3c"; c.lineWidth = 3; c.beginPath(); c.moveTo(x, H); c.quadraticCurveTo(x, H - tall * .6, x + lean, H - tall); c.stroke();
+			blade(c, x - 6, H, tall * .8, -12, 4, "#4f8f3a"); blade(c, x + 6, H, tall * .7, 13, 4, "#5fa044");
+			if (i % 2) placed(c, x + lean, H - tall, (rnd() - .5) * .4, () => daffodil(c, 14.5));
+			else placed(c, x + lean, H - tall + 4, lean * .02, () => tulip(c, 11, ...[["#f0617f", "#c93a5e"], ["#ffb04a", "#dd7f22"], ["#c58bea", "#9458c4"], ["#ff8fb0", "#d95f88"]][(i / 2) % 4]));
+		}
+		for (const [i, x] of across([78, 160, 312, 400, 480, 566, 640, 728, 882, 1012]).entries()) placed(c, x, H - 19, (rnd() - .5) * .9, () => egg(c, 15 + rnd() * 4, PASTEL[(i * 5 + 1) % 6], (i * 3) % 4));
+		const front = newCanvas(Math.ceil(W * 1.5), 60), fg = front.getContext("2d"); fg.scale(1.5, 1.5); fg.translate(0, 40 - H); grass(fg, 0, 27, 27);
+
+		const chick = (g, t, open) => {		// sits in a broken egg. y = 0 is the ground
+			const up = 15 * open;
+			if (open > .02) {
+				dot(g, 0, -23 - up, 13, "#ffdf4f"); dot(g, 4, -27 - up, 9, "rgba(255,246,170,.45)");
+				for (const x of [-3, 0, 3]) { g.strokeStyle = "#ffdf4f"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(0, -35 - up); g.lineTo(x, -41 - up); g.stroke(); }
+				const blink = t % 3.1 < .14 ? .25 : 1; g.fillStyle = "#1d1408"; for (const x of [-5, 5]) { g.beginPath(); g.ellipse(x, -26 - up, 1.8, 2.2 * blink, 0, 0, TAU); g.fill(); }
+				g.fillStyle = "#f5871f"; g.beginPath(); g.moveTo(-3.4, -22.5 - up); g.lineTo(3.4, -22.5 - up); g.lineTo(0, -17.5 - up); g.fill();
+			}
+			const shell = () => { g.beginPath(); g.moveTo(-15, -22); for (let i = 1; i <= 6; i++) g.lineTo(-15 + i * 5, i % 2 ? -16 : -22); g.bezierCurveTo(17, 6, -17, 6, -15, -22); };
+			g.fillStyle = "#f7efe0"; shell(); g.fill(); g.fillStyle = "rgba(90,60,40,.2)"; g.beginPath(); g.ellipse(6, -9, 7, 9, .3, 0, TAU); g.fill();
+			// The top of the shell is a hat while the chick looks out
+			placed(g, 0, -22 - (open > .02 ? up + 9 : 0), .12 * Math.sin(t * 2) * open, () => { g.fillStyle = "#fbf5e9"; g.beginPath(); g.moveTo(-15, 1); for (let i = 1; i <= 6; i++) g.lineTo(-15 + i * 5, i % 2 ? 7 : 1); g.bezierCurveTo(14, -20, -14, -20, -15, 1); g.fill(); });
+		};
+		const rabbit = (g, t, up) => {		// comes up out of the grass
+			g.save(); g.translate(0, 74 * (1 - up));
+			for (const s of [-1, 1]) placed(g, s * 7, -44, s * (.16 + .1 * Math.max(0, Math.sin(t * 2.3 + s))), () => { g.fillStyle = "#b79a80"; g.beginPath(); g.ellipse(0, -16, 5.6, 18, 0, 0, TAU); g.fill(); g.fillStyle = "#eab6b0"; g.beginPath(); g.ellipse(0, -15, 2.7, 13, 0, 0, TAU); g.fill(); });
+			g.fillStyle = "#a88a70"; g.beginPath(); g.ellipse(0, -8, 20, 24, 0, 0, TAU); g.fill();
+			g.fillStyle = "#b79a80"; g.beginPath(); g.ellipse(0, -36, 16.5, 14.5, 0, 0, TAU); g.fill();
+			g.fillStyle = "#e9dccd"; g.beginPath(); g.ellipse(0, -30, 9, 6.6, 0, 0, TAU); g.fill();
+			const blink = t % 4.3 < .15 ? .2 : 1; g.fillStyle = "#1b120c"; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 7.5, -39, 2.3, 2.9 * blink, 0, 0, TAU); g.fill(); if (blink === 1) dot(g, s * 7.5 + .8, -40, .8, "#fff"); g.fillStyle = "#1b120c"; }
+			g.fillStyle = "#d9807f"; g.beginPath(); g.ellipse(0, -33 + .6 * Math.sin(t * 11), 2.7, 1.9, 0, 0, TAU); g.fill();
+			g.restore();
+		};
+		const show = (t, period, from, length) => { const u = (t % period) - from; return u < 0 || u > length ? 0 : clamp(Math.min(u, length - u) / .7); };
+		return { fps: 20, draw(m, t) {
+			for (const e of eggs) placed(m, e.x, e.y, .13 * Math.sin(t * .9 + e.p), () => {
+				m.strokeStyle = "#e6d9c4"; m.lineWidth = 1.2; m.beginPath(); m.moveTo(0, 0); m.lineTo(0, e.l - e.r); m.stroke();
+				m.translate(0, e.l + e.r * .4); egg(m, e.r, e.col, e.pat);
+			});
+			placed(m, 236 * f, H - 4, 0, () => chick(m, t, show(t, 17, 3, 9)));
+			placed(m, W - 274 * f, H - 4, 0, () => chick(m, t + 1.3, show(t + 8, 19, 3, 9)));
+			const ease = show(t, 21, 6, 8); placed(m, W - 132 * f, H, 0, () => rabbit(m, t, ease * ease * (3 - 2 * ease)));
+			m.drawImage(front, 0, H - 40, W, 40);
+		} };
+	}
+
 	/* ---------- Helpers for the daily borders. They get "progress", from 0 at the start of their time to 1 at the end ---------- */
 	const smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 	// A colour from a list of [position, red, green, blue]
@@ -1557,6 +1999,10 @@ function createBorder(name, still, W, H, options = {}) {
 		blossom: () => makeBlossom(options.blossom),
 		fireflies: makeFireflies,
 		newyear: makeNewYear,
+		flags: () => makeFlags(options.country),
+		fireworks: () => makeFireworks(options.country),
+		harvest: makeHarvest,
+		easter: makeEaster,
 		sunrise: () => makeSun(true),
 		dew: makeDew,
 		sunset: () => makeSun(false),

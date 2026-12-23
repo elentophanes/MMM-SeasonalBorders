@@ -6,23 +6,43 @@ cobwebs, aurora and more. Some also follow the day: a sunrise in the morning, la
 
 ## Through the year
 
-![The seasonal borders in motion, one after the other](demo.gif)
+![The seasonal borders in motion, one after the other](https://raw.githubusercontent.com/elentophanes/MMM-SeasonalBorders-media/main/demo.gif)
 
-The frost, the spiderwebs and the blossom are sped up here: on the mirror they grow in 50 seconds, and stay for an hour (the blossom for 20 minutes). All seventeen seasonal borders side by side:
+The frost, the spiderwebs and the blossom are sped up here: on the mirror they grow in 50 seconds, and stay for an hour (the blossom for 20 minutes). All nineteen seasonal borders side by side:
 
-![All seventeen seasonal borders: xmas, lights, garland, candles, newyear, frost, valentine, clover, blossom, midsummer, fireflies, autumn, spiderweb, halloween, railway, aurora and weather](screenshot.png)
+![All nineteen seasonal borders: xmas, lights, garland, candles, newyear, frost, valentine, clover, easter, blossom, midsummer, fireflies, autumn, harvest, spiderweb, halloween, railway, aurora and weather](screenshot.png)
 
 [When each one shows](#calendars)
 
 ## Through the day
 
-![The daily borders in motion: sunrise, dew, sunset, lanterns and stars](daily.gif)
+![The daily borders in motion: sunrise, dew, sunset, lanterns and stars](https://raw.githubusercontent.com/elentophanes/MMM-SeasonalBorders-media/main/daily.gif)
 
 Five borders come for a part of the day, and then the border of the season is back. They are sped up here too: on the mirror the sunrise, the sunset and the lanterns take 40 minutes each, and the dew 2 hours. The moon is the one you see outside tonight. Each of them at three moments:
 
-![The five daily borders at three moments: sunrise, dew, sunset, lanterns, and stars with a crescent, half and full moon](daily.png)
+![The five daily borders at three moments: sunrise, dew, sunset, lanterns, and stars with a crescent, half and full moon](https://raw.githubusercontent.com/elentophanes/MMM-SeasonalBorders-media/main/daily.png)
 
 [When each one shows](#daily-borders)
+
+## Flags
+
+![The flags in motion, one country after the other](https://raw.githubusercontent.com/elentophanes/MMM-SeasonalBorders-media/main/flags.gif)
+
+The flags of eight countries, for their national days, or all of them together:
+
+![The flags border for Canada, Denmark, Finland, France, Norway, Sweden, the UK and the USA, and with all the flags together](https://raw.githubusercontent.com/elentophanes/MMM-SeasonalBorders-media/main/flags.png)
+
+[When they show](#flags-and-fireworks)
+
+## Fireworks
+
+![The fireworks in motion, one country after the other](https://raw.githubusercontent.com/elentophanes/MMM-SeasonalBorders-media/main/fireworks.gif)
+
+In the colours of four countries, or in many colours for your own parties. The UK has a bonfire:
+
+![The fireworks border for Canada, France, the UK with a bonfire, and the USA, and in many colours](https://raw.githubusercontent.com/elentophanes/MMM-SeasonalBorders-media/main/fireworks.png)
+
+[When they show](#flags-and-fireworks)
 
 ## About
 
@@ -78,7 +98,8 @@ All of them are optional.
 | Setting | Default | What it does |
 |---|---|---|
 | `lat`, `lon` | none | Where the mirror is. Used to know when it is dark, and which half of the world you are in. Without them there is no aurora |
-| `calendar` | `"auto"` | `"northern hemisphere"`, `"southern hemisphere"` or `"swedish"`, see below. `"auto"` chooses the hemisphere from `lat` |
+| `calendar` | `"auto"` | `"northern hemisphere"`, `"southern hemisphere"`, `"nordic"` or `"swedish"`, see below. `"auto"` chooses the hemisphere from `lat` |
+| `holidays` | `[]` | The days of a country, and your own days, see below: `"uk"` or `["usa", "canada"]` |
 | `schedule` | none | Your own calendar, see below |
 | `trainDays` | `[]` | Days with the `railway` border and presents on the wagons, such as birthdays: `["03-07"]` is 7 March |
 | `frost` | see below | How the frost grows |
@@ -100,19 +121,19 @@ Mistakes in the settings are skipped and written to the browser log, in lines wi
 
 ## Calendars
 
-The first line that fits today is used, and `trainDays` go before all of them.
+The first line that fits today is used. `trainDays` go before all of them, and then the [holidays](#holidays).
 
-| Border | `northern hemisphere` | `southern hemisphere` | `swedish` |
+| Border | `northern hemisphere` | `southern hemisphere` | `nordic` |
 |---|---|---|---|
-| `garland` | 1–13 December | 1–13 December | 1–12 December |
-| `candles` | | | 13 December (Lucia) |
+| `garland` | 1–13 December | 1–13 December | 1–13 December |
 | `xmas`: coloured lights | 14 December – 6 January | 14 December – 6 January | 14 December – 13 January |
 | `newyear`: streamers and champagne | 31 December – 1 January | 31 December – 1 January | 31 December – 1 January |
 | `valentine`: roses and hearts | 10–14 February | 10–14 February | 10–14 February |
 | `clover`: for St Patrick's Day. The four-leaf ones light up in gold | 13–17 March | 13–17 March | 13–17 March |
+| `easter`: painted eggs, spring flowers, chicks and a rabbit | The Monday before Easter – Easter Monday | The same | The same |
 | `frost` | 7 January – end of February | 7 July – 31 August | 14 January – end of February |
 | `blossom`: cherry blossom | April | 15 September – 14 October | 20 April – 15 May |
-| `midsummer`: leaves and flowers | 19–25 June | | The week of Midsummer Eve |
+| `midsummer`: leaves and flowers | 19–25 June | | |
 | `fireflies`: a summer night | July | 7–31 January | July |
 | `spiderweb` | 18–24 October | 18–24 October | 18–24 October |
 | `halloween` | 25–31 October | 25–31 October | 25–31 October |
@@ -120,8 +141,10 @@ The first line that fits today is used, and `trainDays` go before all of them.
 | `aurora` | Other days, after dark | Other days, after dark | Other days, after dark |
 | `weather` | Other days | Other days | Other days |
 
+`swedish` is `nordic` with the holidays of Sweden.
+
 Two borders are in none of the calendars: `lights`, the same as `xmas` in warm white, and `railway`, which comes on
-`trainDays`.
+`trainDays`. The flags, the fireworks, the harvest and the candles come with the holidays below.
 
 "After dark" means that the sun is more than 8° below the horizon. The date is checked every minute.
 
@@ -130,18 +153,73 @@ The five daily borders are not in the table: they come for a part of the day, se
 `weather` is a glow in the colour of the temperature outside, from purple when it is freezing to red when it is
 hot. It gets the temperature from the built-in `weather` module (`type: "current"`), and stays empty without it.
 
+### Holidays
+
+```js
+holidays: ["usa", "canada"],
+```
+
+These go before the calendar, so you keep the seasons around them:
+
+| Country | Days |
+|---|---|
+| `"canada"` | Canada Day, 1 July: `flags`, and `fireworks` after dark. The week up to Thanksgiving, the 2nd Monday of October: `harvest` |
+| `"denmark"` | Constitution Day, 5 June: `flags`. 19–25 June: `midsummer`. 13 December, Lucia: `candles`. Goes well with the calendar `"nordic"` |
+| `"finland"` | Independence Day, 6 December: `flags`. The week of Midsummer Eve: `midsummer`. Goes well with the calendar `"nordic"` |
+| `"france"` | 14 July: `flags`, and `fireworks` after dark |
+| `"norway"` | 17 May: `flags`. 19–25 June: `midsummer`. 13 December, Lucia: `candles`. Goes well with the calendar `"nordic"` |
+| `"sweden"` | 6 June: `flags`. The week of Midsummer Eve: `midsummer`. 13 December, Lucia: `candles`. Already in the calendar `"swedish"` |
+| `"uk"` | Bonfire Night, 5 November: `fireworks` after dark, with a bonfire |
+| `"usa"` | 4 July: `flags`, and `fireworks` after dark. The week up to Thanksgiving, the 4th Thursday of November: `harvest` |
+
+The fireworks need `lat` and `lon`, to know when it is dark.
+
+Your own days can be in the same list. They are written as in your own calendar:
+
+```js
+holidays: [
+	"uk",
+	{ border: "fireworks", from: "08-20", to: "08-20", dark: true },	// a birthday
+	{ border: "flags", country: "norway", from: "09-10", to: "09-12" }	// visitors from Norway
+],
+```
+
+### Flags and fireworks
+
+These two borders look different for every `country`:
+
+| `country` | `flags` | `fireworks` |
+|---|---|---|
+| `"canada"` | 1 July | 1 July |
+| `"denmark"` | 5 June | |
+| `"finland"` | 6 December | |
+| `"france"` | 14 July | 14 July |
+| `"norway"` | 17 May | |
+| `"sweden"` | 6 June | |
+| `"uk"` | On your own days | 5 November, with a bonfire |
+| `"usa"` | 4 July | 4 July |
+| Without `country` | All eight flags together | Many colours |
+
+The dates are the ones in `holidays`. The UK has no national day, so its flags only come on the days you choose:
+
+```js
+holidays: ["uk", { border: "flags", country: "uk", from: "06-12", to: "06-12" }],
+```
+
 ### Your own calendar
 
 ```js
 schedule: [
 	{ border: "lights", from: "12-01", to: "01-06" },	// month-day. May cross New Year
-	{ border: "midsummer", from: "midsummer-4", to: "midsummer+2" },	// days around the Swedish Midsummer Eve
+	{ border: "easter", from: "easter-6", to: "easter+1" },	// days around a day that moves
 	{ border: "aurora", dark: true },	// only after dark
 	{ border: "none" }
 ]
 ```
 
-It replaces the whole built-in calendar. Put short periods above long ones that cover the same days.
+It replaces the whole built-in calendar, but not the `holidays`. Put short periods above long ones that cover the same
+days. The days that move are `easter`, `midsummer` (the Swedish Midsummer Eve), `thanksgiving-usa` and
+`thanksgiving-canada`, with or without a number of days before or after.
 
 ## Daily borders
 
@@ -208,7 +286,7 @@ spiderwebs. After 20 minutes all the petals fall, which takes 30 seconds, and th
 ## Demo: see all the borders on the mirror
 
 Set `demo: 30` and restart the mirror. Every border is shown for 30 seconds, with its name at the bottom, and
-then it starts again. Set `demo: 0` and restart to go back to the calendar. The frost, webs and blossom are faster in the demo, so
+the flags and fireworks once for every country. Then it starts again. Set `demo: 0` and restart to go back to the calendar. The frost, webs and blossom are faster in the demo, so
 you also see them disappear in the modes that do. The minimum is 5, but give it at least 12.
 
 ## Together with MMM-OverlayEffects
@@ -224,7 +302,7 @@ Other modules can send these:
 
 | Notification | Payload | What it does |
 |---|---|---|
-| `SEASONAL_BORDER_SET` | `{ border: "railway", presents: true, minutes: 30 }` | Shows a border. Without `minutes`, until the reset or a restart |
+| `SEASONAL_BORDER_SET` | `{ border: "railway", presents: true, minutes: 30 }` | Shows a border. Without `minutes`, until the reset or a restart. For the flags and fireworks you can add `country: "usa"` |
 | `SEASONAL_BORDER_DEMO` | `{ seconds: 30 }` | Shows all the borders in turn, until the reset or a restart |
 | `SEASONAL_BORDER_RESET` | none | Stops the demo or the chosen border, and goes back to the calendar |
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0 (2026-12-27)
+
+- Fixed: `SEASONAL_BORDER_SET` with more than about 25 days in `minutes` ended at once. Any number works now
+- New file `config.schema.json`, which describes the settings for editors and other programs
+- Tests for the messages, the settings and the drawing of every border. [TESTING.md](TESTING.md) says what is tested, and what isn't
+- The README credits the sources of the maple leaf and the British flag
+
+The borders look the same as before.
+
 ## 1.3.1 (2026-12-23)
 
 Nothing changes on the mirror. This version follows the suggestions of MagicMirror's module check.

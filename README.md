@@ -6,7 +6,7 @@ cobwebs, aurora and more. Some also follow the day: a sunrise in the morning, la
 
 ## Through the year
 
-![The seasonal borders in motion, one after the other](https://raw.githubusercontent.com/elentophanes/MMM-SeasonalBorders-media/main/demo.gif)
+![The seasonal borders in motion, one after the other](https://raw.githubusercontent.com/elentophanes/Mirror-Modules-Media/main/demo.gif)
 
 The frost, the spiderwebs and the blossom are sped up here: on the mirror they grow in 50 seconds, and stay for an hour (the blossom for 20 minutes). All nineteen seasonal borders side by side:
 
@@ -16,31 +16,31 @@ The frost, the spiderwebs and the blossom are sped up here: on the mirror they g
 
 ## Through the day
 
-![The daily borders in motion: sunrise, dew, sunset, lanterns and stars](https://raw.githubusercontent.com/elentophanes/MMM-SeasonalBorders-media/main/daily.gif)
+![The daily borders in motion: sunrise, dew, sunset, lanterns and stars](https://raw.githubusercontent.com/elentophanes/Mirror-Modules-Media/main/daily.gif)
 
 Five borders come for a part of the day, and then the border of the season is back. They are sped up here too: on the mirror the sunrise, the sunset and the lanterns take 40 minutes each, and the dew 2 hours. The moon is the one you see outside tonight. Each of them at three moments:
 
-![The five daily borders at three moments: sunrise, dew, sunset, lanterns, and stars with a crescent, half and full moon](https://raw.githubusercontent.com/elentophanes/MMM-SeasonalBorders-media/main/daily.png)
+![The five daily borders at three moments: sunrise, dew, sunset, lanterns, and stars with a crescent, half and full moon](https://raw.githubusercontent.com/elentophanes/Mirror-Modules-Media/main/daily.png)
 
 [When each one shows](#daily-borders)
 
 ## Flags
 
-![The flags in motion, one country after the other](https://raw.githubusercontent.com/elentophanes/MMM-SeasonalBorders-media/main/flags.gif)
+![The flags in motion, one country after the other](https://raw.githubusercontent.com/elentophanes/Mirror-Modules-Media/main/flags.gif)
 
 The flags of eight countries, for their national days, or all of them together:
 
-![The flags border for Canada, Denmark, Finland, France, Norway, Sweden, the UK and the USA, and with all the flags together](https://raw.githubusercontent.com/elentophanes/MMM-SeasonalBorders-media/main/flags.png)
+![The flags border for Canada, Denmark, Finland, France, Norway, Sweden, the UK and the USA, and with all the flags together](https://raw.githubusercontent.com/elentophanes/Mirror-Modules-Media/main/flags.png)
 
 [When they show](#flags-and-fireworks)
 
 ## Fireworks
 
-![The fireworks in motion, one country after the other](https://raw.githubusercontent.com/elentophanes/MMM-SeasonalBorders-media/main/fireworks.gif)
+![The fireworks in motion, one country after the other](https://raw.githubusercontent.com/elentophanes/Mirror-Modules-Media/main/fireworks.gif)
 
 In the colours of four countries, or in many colours for your own parties. The UK has a bonfire:
 
-![The fireworks border for Canada, France, the UK with a bonfire, and the USA, and in many colours](https://raw.githubusercontent.com/elentophanes/MMM-SeasonalBorders-media/main/fireworks.png)
+![The fireworks border for Canada, France, the UK with a bonfire, and the USA, and in many colours](https://raw.githubusercontent.com/elentophanes/Mirror-Modules-Media/main/fireworks.png)
 
 [When they show](#flags-and-fireworks)
 
@@ -120,6 +120,8 @@ All of them are optional.
 month are used.
 
 Mistakes in the settings are skipped and written to the browser log, in lines with `[MMM-SeasonalBorders]`.
+
+`config.schema.json` describes all settings for editors and other programs. MagicMirror itself doesn't need it.
 
 ## Calendars
 
@@ -328,13 +330,18 @@ notification_schedule: [
 | `borders-draw.js` | The drawings |
 | `MMM-SeasonalBorders.js` | Settings, fading and animation |
 | `preview.html` | The test page, see "Try it first" |
+| `config.schema.json` | The settings, described for editors and other programs |
 | `test.js` | Tests for the calendars |
+| `test-*.js` | Tests for the settings, the messages and the drawings |
+| `pretend-*.js` | A pretend page for those tests |
+| `perf-draw.js`, `perf_check.json` | Measure whether the drawing has become slower |
+| `TESTING.md` | What is tested, and what isn't |
 | `screenshot.png` | The picture for MagicMirror's module list |
 | `demo.gif` | An older animation, kept because the forum post links to it. Don't remove or rename it |
 
-The other pictures are in [MMM-SeasonalBorders-media](https://github.com/elentophanes/MMM-SeasonalBorders-media).
+The other pictures are in [Mirror-Modules-Media](https://github.com/elentophanes/Mirror-Modules-Media).
 
-Run the tests with `node --test test.js`. To check the code with ESLint, run `npm install` once and then `npm run lint`.
+Run the tests with `node --run test`. To check the code with ESLint, run `npm install` once and then `node --run lint`.
 The module itself needs no packages.
 
 ## Credits
@@ -342,6 +349,12 @@ The module itself needs no packages.
 The coloured Christmas lights (`xmas`) are inspired by
 [MMM-OverlayEffects](https://github.com/bl8demast3r/MMM-OverlayEffects) by bl8demast3r (MIT), and use its six
 colours. The drawing code was written for this module.
+
+The maple leaf on the Canadian flag and in the `harvest` border comes from
+[Flag of Canada (Pantone).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Canada_(Pantone).svg) on Wikimedia Commons
+(public domain). The flag was designed by George F. G. Stanley. The British flag follows
+[Flag of the United Kingdom (1-2).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_United_Kingdom_(1-2).svg) by
+Zscout370 (public domain).
 
 Designed and tested by Elentophanes. The code was written with the help of Claude, an AI model by Anthropic.
 

@@ -1,0 +1,7 @@
+{
+  "checks": [
+    { "name": "every border", "run": ["node", "perf-draw.js", "borders"], "max_seconds": 12, "max_mb": 170 },
+    { "name": "nothing stays in memory", "run": ["node", "--expose-gc", "perf-draw.js", "memory"] },
+    { "name": "as on a mirror", "run": ["node", "perf-draw.js", "mirror"], "watch": true, "max_cpu_percent": 8, "max_mb": 100 }
+  ]
+}

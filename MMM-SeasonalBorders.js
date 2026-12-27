@@ -140,7 +140,7 @@ Module.register("MMM-SeasonalBorders", {
 			clearTimeout(this.overrideTimer);
 			if (payload.minutes > 0) {
 				const length = payload.minutes * 60 * 1000;
-				this.overrideTimer = setTimeout(() => this.clearOverride(), length);
+				this.endOverrideAfter(length);
 				// A daily border plays once, spread over these minutes
 				if (BordersCalendar.daily.includes(payload.border)) Object.assign(this.override, { start: Date.now(), end: Date.now() + length });
 			}
@@ -167,6 +167,12 @@ Module.register("MMM-SeasonalBorders", {
 		}, seconds * 1000);
 	},
 
+	// A timer of the browser can't hold more than almost 25 days, and ends at once when it gets more, so a longer time goes in parts
+	endOverrideAfter (ms) {
+		const part = Math.min(ms, 2 ** 31 - 1);
+		this.overrideTimer = setTimeout(() => ms > part ? this.endOverrideAfter(ms - part) : this.clearOverride(), part);
+	},
+
 	clearOverride () {
 		clearTimeout(this.overrideTimer);
 		this.override = null;
@@ -175,7 +181,7 @@ Module.register("MMM-SeasonalBorders", {
 
 	now () {
 		const { testDate } = this.config;
-		if (!testDate) return new Date();
+		if (!testDate) return new Date(Date.now());
 		return new Date(testDate.includes("T") ? testDate : `${testDate}T12:00`);	// without a time, JavaScript assumes UTC
 	},
 

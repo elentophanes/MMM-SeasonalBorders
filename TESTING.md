@@ -8,7 +8,7 @@
 | Every border can be drawn, in three screen sizes | `node --run test`, on a pretend canvas |
 | No internet, no storage, no text used as page code | `node --run test` searches the code for it |
 | Drawing hasn't become much slower, and memory stays low | `perf_check.json` has the limits, for the author's own tool on a PC |
-| Nothing stays in memory | The same tool: 520 changes of the border, played fast. It compares the memory in use before and after |
+| Nothing stays in memory | The same tool: 20 changes to every border, played fast. It compares the memory in use before and after |
 | Code style and common mistakes | `node --run lint` |
 | Passwords, personal data and risky code in the repository | the author's release check |
 

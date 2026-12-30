@@ -1,6 +1,6 @@
 /* Which border belongs to which day, and to which part of the day. No drawing code here, so the tests can use this file without a mirror. */
 const BordersCalendar = {
-	names: ["aurora", "frost", "railway", "xmas", "lights", "garland", "candles", "newyear", "valentine", "clover", "blossom", "midsummer", "fireflies", "autumn", "halloween", "spiderweb", "weather", "flags", "fireworks", "harvest", "easter", "sunrise", "dew", "sunset", "lanterns", "stars"],
+	names: ["aurora", "frost", "railway", "xmas", "lights", "garland", "candles", "newyear", "valentine", "clover", "blossom", "midsummer", "fireflies", "autumn", "halloween", "spiderweb", "weather", "flags", "fireworks", "harvest", "easter", "lunarnewyear", "holi", "diwali", "advent", "sunrise", "dew", "sunset", "lanterns", "stars"],
 
 	// These come for a part of the day, and then the border of the season is back
 	daily: ["sunrise", "dew", "sunset", "lanterns", "stars"],
@@ -71,7 +71,7 @@ const BordersCalendar = {
 		// "swedish" is added at the end of this file
 	},
 
-	// The days of one country. They go before the calendar
+	// The days of one country, and at the end the holidays of many countries. They go before the calendar
 	holidays: {
 		canada: [
 			{ border: "fireworks", country: "canada", from: "07-01", to: "07-01", dark: true },	// Canada Day
@@ -108,8 +108,27 @@ const BordersCalendar = {
 			{ border: "fireworks", country: "usa", from: "07-04", to: "07-04", dark: true },	// Independence Day
 			{ border: "flags", country: "usa", from: "07-04", to: "07-04" },
 			{ border: "harvest", from: "thanksgiving-usa-6", to: "thanksgiving-usa" }
-		]
+		],
+		advent: [	// only the four Sundays before Christmas
+			{ border: "advent", from: "advent", to: "advent" },
+			{ border: "advent", from: "advent+7", to: "advent+7" },
+			{ border: "advent", from: "advent+14", to: "advent+14" },
+			{ border: "advent", from: "advent+21", to: "advent+21" }
+		],
+		diwali: [{ border: "diwali", from: "diwali-1", to: "diwali" }],
+		holi: [{ border: "holi", from: "holi-1", to: "holi" }],	// the evening of the bonfire, and the day of the colours
+		"lunar-new-year": [{ border: "lunarnewyear", from: "lunar-new-year-1", to: "lunar-new-year+2" }]	// New Year's Eve and three days
 	},
+
+	// Three days that follow the moon, as a list. Compared with published calendars, and calculated from the new and the full moon.
+	// Lunar New Year: the date in China. The new moon of 2027 is at 23:57 in Beijing, and that is why some programs are a day late.
+	// Diwali: Lakshmi Puja, for Delhi. Holi: the day of the colours in Delhi, after the evening of the bonfire (Holika Dahan)
+	moonDays: {
+		"lunar-new-year": { 2027: "02-06", 2028: "01-26", 2029: "02-13", 2030: "02-03", 2031: "01-23", 2032: "02-11", 2033: "01-31", 2034: "02-19", 2035: "02-08", 2036: "01-28" },
+		diwali: { 2027: "10-29", 2028: "10-17", 2029: "11-05", 2030: "10-26", 2031: "11-14", 2032: "11-02", 2033: "10-22", 2034: "11-10", 2035: "10-30", 2036: "10-18" },
+		holi: { 2027: "03-22", 2028: "03-11", 2029: "03-01", 2030: "03-20", 2031: "03-09", 2032: "03-27", 2033: "03-16", 2034: "03-05", 2035: "03-24", 2036: "03-12" }
+	},
+	sampleYear: 2027,	// to see whether a date can be read at all. It has to be in all lists
 
 	// "auto" follows the latitude. Without one it is the northern hemisphere. "northern" and "southern" are the names from version 1.1.0
 	calendarName (name, lat) {
@@ -145,15 +164,36 @@ const BordersCalendar = {
 		return new Date(year, month, 1 + (weekday - first + 7) % 7 + 7 * (n - 1));
 	},
 
+	// The first Sunday of Advent. The fourth one is the last Sunday before Christmas Day, so it can be Christmas Eve
+	firstAdvent (year) {
+		return new Date(year, 11, 24 - new Date(year, 11, 24).getDay() - 21);
+	},
+
+	// How many candles burn: one more from every Sunday. All four when it isn't Advent, for a border that is chosen by hand
+	adventCandles (date) {
+		const weeks = Math.floor((date - this.firstAdvent(date.getFullYear())) / (7 * 86400000));
+		return weeks < 0 ? 4 : Math.min(4, weeks + 1);
+	},
+
+	// A day from the list, or null in a year that isn't there
+	moonDay (name, year) {
+		const text = this.moonDays[name][year];
+		return text ? new Date(year, Number(text.slice(0, 2)) - 1, Number(text.slice(3))) : null;
+	},
+
 	// The days that move from year to year, as they are written in a calendar
 	movingDays: {
+		advent: (year) => BordersCalendar.firstAdvent(year),
+		diwali: (year) => BordersCalendar.moonDay("diwali", year),
+		holi: (year) => BordersCalendar.moonDay("holi", year),
+		"lunar-new-year": (year) => BordersCalendar.moonDay("lunar-new-year", year),
 		midsummer: (year) => BordersCalendar.midsummerEve(year),
 		easter: (year) => BordersCalendar.easterSunday(year),
 		"thanksgiving-canada": (year) => BordersCalendar.nthWeekday(year, 9, 1, 2),	// the 2nd Monday of October
 		"thanksgiving-usa": (year) => BordersCalendar.nthWeekday(year, 10, 4, 4)	// the 4th Thursday of November
 	},
 
-	// "12-13" or "midsummer-4" to a day number, or null if it can't be read
+	// "12-13" or "midsummer-4" to a day number, or null if it can't be read, or isn't known for that year
 	parseDay (text, year) {
 		const fixed = (/^(\d\d)-(\d\d)$/).exec(text);
 		if (fixed) {
@@ -163,6 +203,7 @@ const BordersCalendar = {
 		const moving = (/^([a-z-]*[a-z])([+-]\d+)?$/).exec(text);
 		if (!moving || !Object.hasOwn(this.movingDays, moving[1])) return null;
 		const date = this.movingDays[moving[1]](year);
+		if (!date) return null;
 		date.setDate(date.getDate() + Number(moving[2] ?? 0));	// a ?? b: b when a is missing
 		return this.dayNumber(date);
 	},
@@ -186,7 +227,7 @@ const BordersCalendar = {
 		if (!this.names.includes(entry?.border) && entry?.border !== "none") return `unknown border "${entry?.border}"`;
 		if ((entry.from === undefined) !== (entry.to === undefined)) return "from and to are needed together";
 		for (const text of [entry.from, entry.to]) {
-			if (text !== undefined && this.parseDay(text, 2000) === null) return `can't read the date "${text}"`;
+			if (text !== undefined && this.parseDay(text, this.sampleYear) === null) return `can't read the date "${text}"`;
 		}
 		if (entry.dark && !hasPlace) return "dark needs lat and lon";
 		const countries = this.countries[entry.border];
@@ -197,6 +238,7 @@ const BordersCalendar = {
 	fits (entry, date) {
 		if (entry.from === undefined) return true;
 		const [today, from, to] = [this.dayNumber(date), this.parseDay(entry.from, date.getFullYear()), this.parseDay(entry.to, date.getFullYear())];
+		if (from === null || to === null) return false;	// Diwali, Holi and Lunar New Year, in a year that isn't in the list
 		return from <= to ? today >= from && today <= to : today >= from || today <= to;	// the second one crosses New Year
 	},
 

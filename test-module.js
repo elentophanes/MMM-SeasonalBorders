@@ -117,6 +117,27 @@ test("mistakes in the settings are reported, and the defaults are used", () => {
 	assert.deepEqual({ ...page.module.frost }, { mode: "regrow", growTime: 50, regrowMinutes: 60 });
 });
 
+test("Advent, Diwali, Holi and Lunar New Year only come when they are chosen", () => {
+	const holidays = ["advent", "diwali", "holi", "lunar-new-year"], daily = { during: "never" };
+	for (const [testDate, border] of [["2027-02-05", "lunarnewyear"], ["2027-03-22", "holi"], ["2027-10-29", "diwali"], ["2027-11-28", "advent"]]) {
+		const page = start({ testDate, holidays, daily }, still);
+		assert.equal(page.border(), border);
+		assert.deepEqual(page.log.error, []);
+		assert.notEqual(start({ testDate, daily }, still).border(), border);
+	}
+	assert.equal(start({ testDate: "2027-11-29", holidays, daily }, still).border(), "autumn");	// the Monday after
+});
+
+test("one more candle burns from every Sunday of Advent, also when the border stays", () => {
+	const page = start({ border: "advent" }, { date: new Date(2027, 10, 28, 12), isDrawing: false });	// the first Sunday
+	const candles = [page.module.shown.candles];
+	for (let week = 0; week < 3; week++) {
+		page.wait(7 * day);
+		candles.push(page.module.shown.candles);
+	}
+	assert.deepEqual(candles, [1, 2, 3, 4]);
+});
+
 test("without a place there is no aurora, and that is not an error", () => {
 	const night = { date: new Date(2027, 2, 20, 23), isDrawing: false }, daily = { during: "never" };
 	assert.equal(start({ daily }, night).border(), "weather");

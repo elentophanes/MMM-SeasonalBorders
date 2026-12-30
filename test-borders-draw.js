@@ -51,6 +51,18 @@ test("draws the frost and the weather glow at every temperature, and without one
 	}
 });
 
+test("draws Advent with one to four candles, and with more or less than there are", () => {
+	for (const candles of [1, 2, 3, 4, 0, 9, undefined]) assert.ok(play("advent", sizes[0], { options: { candles } }).moving > 0);
+});
+
+test("draws the dragon of Lunar New Year from one side to the other, also on a very wide screen", () => {
+	for (const size of [[1080, 1920], [3840, 1080]]) assert.ok(play("lunarnewyear", size, { seconds: 130, step: 0.5 }).moving > 0);
+});
+
+test("the powder of Holi bursts at every moment, also after weeks", () => {
+	for (const size of [[1080, 1920], [800, 480]]) assert.ok(play("holi", size, { seconds: 60, step: 0.1 }).moving > 0);
+});
+
 test("draws the moon on both sides of the world", () => {
 	for (const south of [false, true]) assert.ok(play("stars", sizes[0], { state: { south } }).moving > 0);
 });

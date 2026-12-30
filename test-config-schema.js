@@ -23,8 +23,8 @@ test("the same settings, with the same defaults", () => {
 test("the module accepts the values in the schema, and refuses others", () => {
 	for (const calendar of properties.calendar.enum) accepts({ calendar });
 	for (const border of definitions.border.enum) accepts({ border });
-	for (const country of definitions.holidays.enum) {
-		accepts({ holidays: country });
+	for (const name of definitions.holidays.enum) accepts({ holidays: name });
+	for (const country of definitions.country.enum) {
 		accepts({ holidays: [country, { border: "flags", country, from: "easter-6", to: "12-24", dark: true }] });
 	}
 	for (const wrong of [{ calendar: "wrong" }, { border: "wrong" }, { holidays: "wrong" }, { holidays: [{ border: "wrong" }] }, { schedule: [{ border: "xmas", from: "13-01", to: "12-24" }] }]) refuses(wrong);
@@ -40,7 +40,7 @@ test("the same calendars, borders, countries and moving days", () => {
 	assert.deepEqual(sorted(properties.calendar.enum), sorted(["auto", "northern", "southern", ...Object.keys(Calendar.calendars)]));
 	assert.deepEqual(definitions.border.enum, [...Calendar.names, "none"]);
 	assert.deepEqual(sorted(definitions.holidays.enum), sorted(Object.keys(Calendar.holidays)));
-	for (const country of Object.values(Calendar.countries).flat()) assert.ok(definitions.holidays.enum.includes(country), country);
+	for (const country of Object.values(Calendar.countries).flat()) assert.ok(definitions.country.enum.includes(country) && definitions.holidays.enum.includes(country), country);
 	const day = new RegExp(definitions.day.pattern);
 	for (const text of ["12-24", ...Object.keys(Calendar.movingDays), "easter-6", "midsummer+2"]) assert.ok(day.test(text) && Calendar.parseDay(text, 2027), text);
 	for (const text of ["13-01", "12-32", "christmas", "1-1"]) assert.ok(!day.test(text) && !Calendar.parseDay(text, 2027), text);

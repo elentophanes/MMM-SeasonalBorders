@@ -2,7 +2,7 @@
 
    createBorder(name, still, W, H, options) paints the parts that never move on the canvas "still", once, and returns
    { fps, draw(c, t, { temperature, presents, progress, moon, south }) } for the moving parts: c is the other canvas, t the time in seconds.
-   options.country chooses the flags and the fireworks.
+   options.country chooses the flags and the fireworks, and options.candles how many candles of Advent burn.
    Everything stays within 110 px of the edge, and almost everything within 60 px, clear of the text. */
 const TAU = Math.PI * 2;
 const newCanvas = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
@@ -1713,6 +1713,382 @@ function createBorder(name, still, W, H, options = {}) {
 		} };
 	}
 
+	/* ---------- Holidays that move: Lunar New Year, Diwali, Holi and Advent. First some helpers ---------- */
+	// A flame that stands on 0, 0. Three speeds together look like a natural flicker
+	function flicker(t, p) { const u = t + p; return .82 + .08 * Math.sin(u * 5.1) + .06 * Math.sin(u * 8.7) + .04 * Math.sin(u * 13.3); }
+	function flame(c, x, y, size, t, p) {
+		const fl = flicker(t, p);
+		placed(c, x, y, .09 * Math.sin((t + p) * 1.7), () => {
+			for (const [w, h, col] of [[7, 19, "#ff9a2e"], [4.6, 13, "#ffe28a"], [2.4, 7, "#fffbe8"]]) {
+				const a = w * size, b = h * size * fl;
+				c.fillStyle = col; c.beginPath(); c.moveTo(0, -b); c.bezierCurveTo(a * .5, -b * .6, a, -b * .1, 0, 1); c.bezierCurveTo(-a, -b * .1, -a * .5, -b * .6, 0, -b); c.fill();
+			}
+		});
+	}
+	// Points along a hanging line between two hooks
+	function swag(x0, x1, y, sag, n) { return Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return { x: x0 + (x1 - x0) * u, y: y + 4 * sag * u * (1 - u) }; }); }
+	const line = (c, points) => { c.beginPath(); for (const p of points) c.lineTo(p.x, p.y); c.stroke(); };
+
+	/* ---------- Lunar New Year: red lanterns, plum blossom, golden clouds, and a dragon that chases a pearl ---------- */
+	function makeLunar() {
+		const c = still, rnd = seeded(206), GOLD = "#e9b949", lanterns = [], glow = glowSprite("255,84,40", 58), warm = glowSprite("255,190,90", 30);
+
+		// Plum blossom: crooked dark branches up the sides, with pink and red flowers
+		function blossom(x, y, r, [petal, heart]) {
+			placed(c, x, y, rnd() * TAU, () => {
+				for (let i = 0; i < 5; i++) { const a = i * TAU / 5; dot(c, Math.cos(a) * r * .62, Math.sin(a) * r * .62, r * .5, petal); }
+				dot(c, 0, 0, r * .36, heart);
+				for (let i = 0; i < 7; i++) { const a = i * TAU / 7; dot(c, Math.cos(a) * r * .52, Math.sin(a) * r * .52, r * .08, "#ffe08a"); }
+			});
+		}
+		const COLOURS = [["#ff9db5", "#d23a63"], ["#f4587c", "#a3123d"], ["#ffd3dd", "#e0668a"], ["#e63a55", "#8d0f2c"]];
+		function branch(x, y, ang, len, width, depth, flowers) {
+			const n = Math.round(len / 12), way = ang;
+			c.lineCap = "round";
+			for (let i = 0; i < n; i++) {
+				const x2 = x + Math.cos(ang) * 12, y2 = y + Math.sin(ang) * 12, w = Math.max(1.4, width * (1 - .8 * i / n));
+				c.strokeStyle = "#4b2f2a"; c.lineWidth = w; c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke();
+				c.strokeStyle = "rgba(190,140,120,.35)"; c.lineWidth = w * .3; c.beginPath(); c.moveTo(x - w * .2, y); c.lineTo(x2 - w * .2, y2); c.stroke();
+				x = x2; y = y2; ang += (way - ang) * .35 + (rnd() - .5) * .75;		// plum branches are crooked
+				const inside = Math.min(x, W - x);
+				if (inside > 58 || inside < 6) ang = way + (x < W / 2 ? 1 : -1) * (inside < 6 ? .4 : -.5);
+				if (depth && inside > 68) break;
+				if (!depth && i % 3 === 2) branch(x, y, ang + (rnd() < .5 ? -1 : 1) * (.6 + rnd() * .5), 34 + rnd() * 56, w * .55, 1, flowers);
+				if (rnd() < (depth ? .62 : .4)) flowers.push([x + (rnd() - .5) * 12, y + (rnd() - .5) * 12, rnd() < .25 ? 4.5 : 8 + rnd() * 5, COLOURS[Math.floor(rnd() * 4)]]);
+			}
+		}
+		for (const right of [false, true]) {
+			const flowers = [], x = right ? W - 14 : 14;
+			branch(x, H - 90, -Math.PI / 2, H * .36, 11, 0, flowers);
+			branch(right ? W - 4 : 4, H * .5, -Math.PI / 2 + (right ? -.1 : .1), H * .24, 7, 0, flowers);
+			for (const f of flowers) blossom(...f);
+		}
+
+		// Lanterns on a red cord along the top, and strings of firecrackers down the sides
+		const count = Math.max(3, Math.round(W / 180)), gap = W / count;
+		c.strokeStyle = "#9c1d1d"; c.lineWidth = 3;
+		for (let i = 0; i < count; i++) line(c, swag(i * gap, (i + 1) * gap, 5, 9, 14));
+		for (let i = 0; i <= count; i++) knot(Math.min(W - 13, Math.max(13, i * gap)), 13);
+		for (let i = 0; i < count; i++) lanterns.push({ x: (i + .5) * gap, y: 13, r: i % 2 ? 23 : 27, k: i % 2, p: rnd() * TAU });
+		// The lanterns are drawn once, at twice the size, and only swing
+		const pictures = [27, 23].map((r) => {
+			const canvas = newCanvas(160, 200), m = canvas.getContext("2d"), y = 14 + r * .84;
+			m.scale(2, 2); m.translate(40, 0);
+			m.strokeStyle = GOLD; m.lineWidth = 2; m.beginPath(); m.moveTo(0, 0); m.lineTo(0, 12); m.stroke();
+			const g = m.createRadialGradient(0, y + 4, 2, 0, y, r * 1.15); g.addColorStop(0, "#ffb24d"); g.addColorStop(.45, "#f0402b"); g.addColorStop(1, "#a31216");
+			m.fillStyle = g; m.beginPath(); m.ellipse(0, y, r, r * .84, 0, 0, TAU); m.fill();
+			m.strokeStyle = "rgba(255,205,110,.5)"; m.lineWidth = 1.2;
+			for (const k of [.35, .72]) { m.beginPath(); m.ellipse(0, y, r * k, r * .84, 0, 0, TAU); m.stroke(); }
+			m.fillStyle = GOLD; m.beginPath(); m.roundRect(-r * .45, y - r * .84 - 3, r * .9, 6, 2); m.roundRect(-r * .45, y + r * .84 - 3, r * .9, 6, 2); m.fill();
+			tassel(m, 0, y + r * .84 + 5, 24);
+			return canvas;
+		});
+		function knot(x, y) {		// a golden coin with a square hole
+			dot(c, x, y, 11, GOLD); dot(c, x, y, 8.6, "#b98524"); dot(c, x, y, 7.6, GOLD);
+			c.fillStyle = "#4a1010"; c.fillRect(x - 3, y - 3, 6, 6);
+		}
+		for (const right of [false, true]) {
+			const x = right ? W - 22 : 22, top = 118, n = Math.round(H * .11 / 12);
+			c.strokeStyle = GOLD; c.lineWidth = 2; c.beginPath(); c.moveTo(x, 20); c.lineTo(x, top + n * 12 + 8); c.stroke();
+			for (let i = 0; i < n; i++) for (const side of [-1, 1]) placed(c, x, top + i * 12, side * 1.05, () => {
+				const g = c.createLinearGradient(-4, 0, 4, 0); g.addColorStop(0, "#8f1414"); g.addColorStop(.4, "#f0453a"); g.addColorStop(1, "#8f1414");
+				c.fillStyle = g; c.beginPath(); c.roundRect(-4, 2, 8, 20, 1.5); c.fill();
+				c.fillStyle = GOLD; c.fillRect(-4, 4, 8, 2); c.fillRect(-4, 17, 8, 2);
+			});
+			tassel(c, x, top + n * 12 + 8, 30);
+		}
+		function tassel(g, x, y, l) {
+			dot(g, x, y, 4, GOLD); g.strokeStyle = "#e0342f"; g.lineWidth = 1.3;
+			for (let i = -4; i <= 4; i++) { g.beginPath(); g.moveTo(x, y + 3); g.quadraticCurveTo(x + i * .9, y + l * .5, x + i * 1.1, y + l); g.stroke(); }
+			g.fillStyle = GOLD; g.fillRect(x - 3.5, y + 5, 7, 2.5);
+		}
+
+		// Golden clouds along the bottom, in the shape of old Chinese patterns. The front row is a picture of its own, so the dragon flies between them
+		function cloud(g, x, y, s, main, edge) {
+			const puffs = [[-34, 0, 15], [-12, -12, 20], [16, -8, 17], [36, 2, 13]];
+			g.fillStyle = edge; for (const [dx, dy, r] of puffs) { g.beginPath(); g.arc(x + dx * s, y + dy * s, (r + 2.4) * s, 0, TAU); g.fill(); }
+			g.fillStyle = main; for (const [dx, dy, r] of puffs) { g.beginPath(); g.arc(x + dx * s, y + dy * s, r * s, 0, TAU); g.fill(); }
+			g.fillRect(x - 34 * s, y, 70 * s, 40 * s);
+			g.strokeStyle = edge; g.lineWidth = 2.2 * s; g.lineCap = "round";
+			for (const [dx, dy, r] of puffs) {		// a spiral in every puff
+				g.beginPath();
+				for (let a = 0; a <= 1; a += .05) { const q = r * .78 * (1 - .75 * a) * s, z = Math.PI * (1 + 2.6 * a); g.lineTo(x + dx * s + Math.cos(z) * q, y + dy * s + Math.sin(z) * q); }
+				g.stroke();
+			}
+		}
+		for (let x = 20, i = 0; x < W + 60; x += 108, i++) cloud(c, x, H - 20 + 6 * (i % 2), .92, "#7d1519", "#d79b35");
+		const front = newCanvas(W, 60), fg = front.getContext("2d");
+		for (let x = -30, i = 0; x < W + 60; x += 118, i++) cloud(fg, x, 48 + 5 * (i % 2), .72, "#a81f20", GOLD);
+
+		// The dragon, in pieces: one scale ring for the body, and a head
+		const ring = newCanvas(44, 60), rg = ring.getContext("2d");
+		rg.translate(22, 34);
+		rg.fillStyle = "#f6cf57"; rg.beginPath(); rg.moveTo(-9, -13); rg.lineTo(-3, -28); rg.lineTo(8, -13); rg.fill();		// the fin on its back
+		const skin = rg.createLinearGradient(0, -16, 0, 16); skin.addColorStop(0, "#d3261f"); skin.addColorStop(.55, "#f0592b"); skin.addColorStop(.8, "#ffd873"); skin.addColorStop(1, "#d99b34");
+		rg.fillStyle = skin; rg.beginPath(); rg.arc(0, 0, 16, 0, TAU); rg.fill();
+		rg.strokeStyle = "#ffcf5c"; rg.lineWidth = 1.5;
+		for (const [x, y] of [[-6, -7], [4, -7], [-1, 0], [9, 0]]) { rg.beginPath(); rg.arc(x, y, 5.5, .6, 2.6); rg.stroke(); }
+		function head(g, t) {		// looks to the right
+			g.strokeStyle = "#ffd873"; g.lineWidth = 2; g.lineCap = "round";
+			for (const s of [-1, 1]) { g.beginPath(); g.moveTo(26, 2); g.bezierCurveTo(40, 4 + s * 6, 34, 14 + s * 9, 14 + 5 * Math.sin(t * 3), 17 + s * 8 + 4 * Math.sin(t * 2.6 + s)); g.stroke(); }		// whiskers
+			g.fillStyle = "#f6cf57"; for (let i = 0; i < 6; i++) { const a = 2.1 + i * .42; g.beginPath(); g.moveTo(Math.cos(a - .25) * 14, Math.sin(a - .25) * 14); g.lineTo(Math.cos(a) * (29 + 3 * Math.sin(t * 4 + i)), Math.sin(a) * 27); g.lineTo(Math.cos(a + .25) * 14, Math.sin(a + .25) * 14); g.fill(); }		// mane
+			g.strokeStyle = "#ffe9a8"; g.lineWidth = 3.4; g.beginPath(); g.moveTo(-2, -13); g.quadraticCurveTo(-10, -26, -24, -27); g.moveTo(-11, -23); g.lineTo(-13, -32); g.stroke();		// antlers
+			g.fillStyle = "#d3261f"; g.beginPath(); g.ellipse(0, 0, 18, 16, 0, 0, TAU); g.fill();
+			const jaw = .16 + .12 * Math.sin(t * 2.2);
+			placed(g, 6, 6, jaw, () => { g.fillStyle = "#b81d1a"; g.beginPath(); g.roundRect(0, 0, 24, 8, 4); g.fill(); g.fillStyle = "#ffd873"; g.fillRect(3, 6, 18, 2); });
+			g.fillStyle = "#e23a27"; g.beginPath(); g.roundRect(4, -8, 27, 13, 6); g.fill();
+			g.fillStyle = "#fff"; for (const x of [16, 23]) { g.beginPath(); g.moveTo(x, 4); g.lineTo(x + 5, 4); g.lineTo(x + 2.5, 9); g.fill(); }
+			dot(g, 28, -6, 3.4, "#ffb04a"); dot(g, 5, -8, 6, "#fff6d8"); dot(g, 7, -8, 3, "#1d0c08"); g.fillStyle = "#f6cf57"; g.beginPath(); g.moveTo(-3, -13); g.lineTo(11, -18); g.lineTo(12, -13); g.fill();
+		}
+		const SPEED = 95, PARTS = 26, EVERY = Math.max(45, (W + PARTS * 15 + 120) / SPEED + 20);		// seconds. On a wide screen the dragon needs longer
+		return { fps: 20, draw(m, t) {
+			const base = m.globalAlpha;
+			for (const l of lanterns) placed(m, l.x, l.y, .07 * Math.sin(t * .9 + l.p), () => {
+				m.globalAlpha = base * (.78 + .14 * Math.sin(t * .8 + l.p)); m.drawImage(glow, -58, 14 + l.r * .84 - 58); m.globalAlpha = base;
+				m.drawImage(pictures[l.k], -40, 0, 80, 100);
+			});
+			const at = (t % EVERY) * SPEED - 60, path = (x) => H - 47 + 15 * Math.sin(x * .021 - t * .7);
+			if (at < W + PARTS * 15 + 120) {
+				const pearl = at + 96, py = path(pearl) - 6;
+				m.drawImage(warm, pearl - 30, py - 30); dot(m, pearl, py, 7, "#fff3cf");
+				for (let i = PARTS; i > 0; i--) {
+					const x = at - i * 15, z = Math.min(1, (PARTS + 3 - i) / 11), a = Math.atan2(path(x + 6) - path(x - 6), 12);
+					placed(m, x, path(x), a, () => { m.scale(z, z); m.drawImage(ring, -22, -34); });
+				}
+				placed(m, at, path(at), Math.atan2(path(at + 6) - path(at - 6), 12) * .6, () => { m.scale(1.35, 1.35); head(m, t); });
+			}
+			m.drawImage(front, 0, H - 60);
+		} };
+	}
+
+	/* ---------- Diwali: marigold garlands, rangoli in the lower corners, and a row of clay lamps ---------- */
+	function makeDiwali() {
+		const c = still, rnd = seeded(1029), lamps = [], glow = glowSprite("255,160,60", 48), spark = glowSprite("255,205,120", 12);
+		const heads = [["#ff9d1c", "#d9620a", "#ffc04a"], ["#ffc928", "#de8f0c", "#ffe27a"]].map(([main, dark, light]) => {		// marigolds, drawn once
+			const g = newCanvas(48, 48), gc = g.getContext("2d"); gc.translate(24, 24);
+			for (const [r, n, size, col] of [[17, 14, 6, dark], [14, 13, 5.6, main], [9.5, 10, 5, dark], [8, 9, 4.6, main], [3.5, 6, 3.8, light]]) for (let i = 0; i < n; i++) { const a = i * TAU / n + r; dot(gc, Math.cos(a) * r, Math.sin(a) * r, size, col); }
+			return g;
+		});
+		const marigold = (x, y, r, kind) => c.drawImage(heads[kind], x - r, y - r, 2 * r, 2 * r);
+		function mango(x, y, ang, l) {		// the leaves of a door garland
+			placed(c, x, y, ang, () => { c.fillStyle = `hsl(${104 + rnd() * 16},50%,${26 + rnd() * 9}%)`; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(l * .26, l * .45, 0, l); c.quadraticCurveTo(-l * .26, l * .45, 0, 0); c.fill(); c.strokeStyle = "rgba(200,230,150,.45)"; c.lineWidth = 1; c.beginPath(); c.moveTo(0, 2); c.lineTo(0, l * .9); c.stroke(); });
+		}
+		function bell(x, y) {
+			c.fillStyle = "#d8a23a"; c.beginPath(); c.moveTo(-3 + x, y); c.bezierCurveTo(x - 7, y + 3, x - 6, y + 11, x - 11, y + 16); c.lineTo(x + 11, y + 16); c.bezierCurveTo(x + 6, y + 11, x + 7, y + 3, x + 3, y); c.fill();
+			c.fillStyle = "rgba(255,240,180,.6)"; c.fillRect(x - 4, y + 4, 2, 9); dot(c, x, y + 18, 3, "#a87420");
+		}
+		// The garland over the door: leaves behind, two rows of flowers, and strands with a bell
+		const n = Math.max(2, Math.round(W / 216)), gap = W / n;
+		for (let i = 0; i < n; i++) for (const [k, p] of swag(i * gap, (i + 1) * gap, 10, 26, 12).entries()) if (k % 2) mango(p.x, p.y, (rnd() - .5) * .25, 40);
+		for (let i = 0; i < n; i++) for (const [k, p] of swag(i * gap, (i + 1) * gap, 10, 26, 15).entries()) if (k < 15) marigold(p.x, p.y, 10.5, k % 5 < 3 ? 0 : 1);
+		for (let i = 1; i < n; i++) { for (let k = 0; k < 2; k++) marigold(i * gap, 14 + k * 13, 9.5, k % 2); bell(i * gap, 35); }		// short, because the date is often just below
+		// Down the sides: a long strand, with leaves and a bell at the end
+		for (const right of [false, true]) {
+			const x = right ? W - 18 : 18, bottom = H - 190;
+			for (let y = 12, k = 0; y < bottom; y += 15.5, k++) {
+				if (k % 9 === 4) for (const s of [-1, 1]) mango(x, y, s * 1.05, 32);
+				marigold(x + 2.5 * Math.sin(k * .5), y, k % 9 === 4 ? 14 : 10.5, k % 9 < 5 ? 0 : 1);
+			}
+			bell(x, bottom + 2);
+		}
+		// Rangoli: a pattern of coloured powder around a point on the edge, from the outside in
+		function rangoli(x, y, R) {
+			const ringOf = (r, count, fn) => { for (let i = 0; i < count; i++) placed(c, x, y, i * TAU / count, () => { c.translate(0, -r); fn(i); }); };
+			const petal = (w, l, col, inner) => { for (const [k, f] of [[1, col], [.56, inner]]) { c.fillStyle = f; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(w * k, -l * .3 * k, w * .7 * k, -l * .75 * k, 0, -l * k); c.bezierCurveTo(-w * .7 * k, -l * .75 * k, -w * k, -l * .3 * k, 0, 0); c.fill(); } };
+			ringOf(R * .7, 16, (i) => petal(R * .15, R * .28, i % 2 ? "#e2347c" : "#1fa7b8", i % 2 ? "#ffb3d2" : "#b9f1ef"));
+			dot(c, x, y, R * .73, "#fff4df"); dot(c, x, y, R * .7, "#6a2a9c");
+			ringOf(R * .63, 32, () => dot(c, 0, 0, R * .022, "#fff4df"));
+			ringOf(R * .3, 12, (i) => petal(R * .105, R * .29, i % 2 ? "#ff8a1f" : "#ffd23c", i % 2 ? "#ffe1a0" : "#fff6cf"));
+			dot(c, x, y, R * .32, "#fff4df"); dot(c, x, y, R * .295, "#d42a50");
+			ringOf(R * .06, 8, () => petal(R * .07, R * .21, "#ffc62e", "#fff0b0"));
+			dot(c, x, y, R * .08, "#fff4df");
+		}
+		rangoli(0, H, 128); rangoli(W, H, 128);
+		if (W > 700) rangoli(W / 2, H + 26, 112);
+		// Lamps of clay, each with a wick in the spout
+		function lamp(x, y, s) {
+			placed(c, x, y, 0, () => {
+				c.scale(s, s);
+				const g = c.createLinearGradient(0, -8, 0, 13); g.addColorStop(0, "#d57a45"); g.addColorStop(1, "#6d2f17");
+				c.fillStyle = g; c.beginPath(); c.moveTo(-23, -7); c.bezierCurveTo(-20, 13, 14, 15, 27, -9); c.closePath(); c.fill();
+				c.fillStyle = "#8a4322"; c.beginPath(); c.ellipse(1, -7.5, 24, 4.6, -.03, 0, TAU); c.fill(); c.fillStyle = "#e8a13a"; c.beginPath(); c.ellipse(0, -7, 19, 3, -.03, 0, TAU); c.fill();
+				c.fillStyle = "#fff0cf"; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(-13 + i * 6.8, 1.5 + (i % 2) * 2.4, 1.5, 0, TAU); c.fill(); }
+				c.strokeStyle = "#f3e6c8"; c.lineWidth = 2.4; c.beginPath(); c.moveTo(10, -7); c.lineTo(23, -11); c.stroke();
+			});
+			lamps.push({ x: x + 23 * s, y: y - 11 * s, s, p: rnd() * 50 });
+		}
+		const free = [[150, W / 2 - 152], [W / 2 + 152, W - 150]];
+		for (const [from, to] of W > 700 ? free : [[150, W - 150]]) { const k = Math.max(1, Math.round((to - from) / 72)); for (let i = 0; i <= k; i++) lamp(from + (to - from) * i / k - 4, H - 17 - (i % 2 ? 9 : 0), .95); }
+		lamp(38, H - 128, 1); lamp(W - 42, H - 128, 1);
+		const sparks = Array.from({ length: 26 }, () => ({ x: rnd() * W, p: rnd() * 20, v: 6 + rnd() * 5, w: rnd() * TAU }));
+		return { fps: 20, draw(m, t) {
+			const base = m.globalAlpha;
+			for (const l of lamps) { m.globalAlpha = base * flicker(t, l.p) * .85; m.drawImage(glow, l.x - 48, l.y - 54); }
+			for (const s of sparks) {		// tiny sparks rise from the lamps
+				const u = ((t + s.p) % s.v) / s.v, x = s.x + 8 * Math.sin(t * .8 + s.w), y = H - 34 - 60 * u;
+				m.globalAlpha = base * Math.sin(u * Math.PI) * .8; m.drawImage(spark, x - 12, y - 12); dot(m, x, y, 1.1, "#ffe9b8");
+			}
+			m.globalAlpha = base;
+			for (const l of lamps) flame(m, l.x, l.y, l.s * 1.05, t, l.p);
+		} };
+	}
+
+	/* ---------- Holi: coloured powder and paint along the edge, handprints, plates of powder, and clouds of colour that burst ---------- */
+	function makeHoli() {
+		const c = still, rnd = seeded(322), COLOURS = ["236,38,128", "255,196,28", "38,178,92", "32,132,226", "255,112,26", "150,66,210"];
+		// Clouds of powder, drawn once: a soft middle, and many grains
+		const puffs = COLOURS.map((rgb) => {
+			const g = newCanvas(128, 128), gc = g.getContext("2d");
+			gc.globalAlpha = .7; gc.drawImage(glowSprite(rgb, 64), 0, 0); gc.globalAlpha = 1;
+			for (let i = 0; i < 900; i++) {
+				const a = rnd() * TAU, r = 62 * Math.pow(rnd(), .75);
+				dot(gc, 64 + Math.cos(a) * r, 64 + Math.sin(a) * r, .5 + rnd() * .9, `rgba(${rgb},${(.85 * (1 - r / 64)).toFixed(3)})`);
+			}
+			return g;
+		});
+		const puff = (g, k, x, y, r) => g.drawImage(puffs[k], x - r, y - r, 2 * r, 2 * r);
+		// Powder all around, in stretches of one colour that run into each other
+		for (let s = 0; s < PERIM; s += 17) {
+			const p = along(s, rnd() * 12), k = Math.floor(s / 210 + rnd() * .9) % COLOURS.length;
+			c.globalAlpha = .45 + rnd() * .4; puff(c, k, p.x, p.y, 34 + rnd() * 32);
+		}
+		c.globalAlpha = 1;
+		// A splash of paint: a blot with arms that end in a drop
+		function splash(x, y, R, rgb) {
+			const n = 11, turn = rnd() * TAU;
+			dot(c, x, y, R * .52, `rgb(${rgb})`);
+			for (let i = 0; i < n; i++) {
+				const l = R * (.5 + .5 * rnd() * rnd() + (i % 4 ? 0 : .25)), w = R * (.07 + rnd() * .12);
+				placed(c, x, y, turn + (i + rnd() * .5) * TAU / n, () => {
+					c.beginPath(); c.moveTo(0, -R * .22); c.quadraticCurveTo(R * .5, -w * .5, l, -w * .4); c.lineTo(l, w * .4); c.quadraticCurveTo(R * .5, w * .5, 0, R * .22); c.fill();
+					dot(c, l, 0, w, `rgb(${rgb})`); if (rnd() < .6) dot(c, l + w * 2.4, 0, w * .5, `rgb(${rgb})`);
+				});
+			}
+			dot(c, x - R * .16, y - R * .18, R * .1, "rgba(255,255,255,.35)");
+		}
+		// A hand dipped in powder
+		function hand(x, y, ang, s, rgb) {
+			placed(c, x, y, ang, () => {
+				c.scale(s, s); c.fillStyle = c.strokeStyle = `rgb(${rgb})`; c.lineCap = "round";
+				c.beginPath(); c.ellipse(0, 4, 12.5, 13, 0, 0, TAU); c.fill();
+				for (const [x0, x1, y1, w] of [[-9, -13, -19, 5.6], [-3.4, -4.6, -26, 6], [3, 4, -26.5, 6], [8.8, 12, -20, 5.4], [-10, -21, -3, 6.4]]) { c.lineWidth = w; c.beginPath(); c.moveTo(x0, x1 === -21 ? 7 : -6); c.lineTo(x1, y1); c.stroke(); }
+				c.fillStyle = "rgba(0,0,0,.16)"; for (let i = 0; i < 26; i++) c.fillRect(-11 + rnd() * 22, -5 + rnd() * 19, 1.4, 1.4);		// where the powder is thin
+			});
+		}
+		for (const right of [false, true]) {
+			const side = (d) => right ? W - d : d, rows = Math.max(1, Math.round((H - 300) / 175));
+			for (let i = 0; i < rows; i++) {
+				const y = 130 + (H - 330) * (i + (right ? .5 : 0)) / rows, rgb = COLOURS[(i * 2 + (right ? 3 : 0)) % COLOURS.length];
+				if (i % 2) hand(side(38), y, (right ? -1 : 1) * (.15 + rnd() * .3), 1.35, rgb);
+				else splash(side(20 + rnd() * 10), y, 30 + rnd() * 9, rgb);
+			}
+		}
+		const tops = Math.max(3, Math.round(W / 230));
+		for (let i = 0; i < tops; i++) splash((i + .5) * W / tops + (rnd() - .5) * 40, 18 + rnd() * 12, 30 + rnd() * 12, COLOURS[(i * 5 + 1) % COLOURS.length]);
+		// Brass plates with a heap of powder
+		const plates = Math.max(3, Math.round(W / 155)), gap = W / plates;
+		for (let i = 0; i < plates; i++) {
+			const x = (i + .5) * gap, y = H - 14, k = (i * 5 + 2) % COLOURS.length, w = 41, tall = 40 + rnd() * 9;
+			c.fillStyle = "#7d5518"; c.beginPath(); c.ellipse(x, y + 3, 60, 10, 0, 0, TAU); c.fill();
+			c.fillStyle = "#e0ae48"; c.beginPath(); c.ellipse(x, y, 60, 9.5, 0, 0, TAU); c.fill();
+			c.fillStyle = "#a9771f"; c.beginPath(); c.ellipse(x, y, 53, 7.5, 0, 0, TAU); c.fill();
+			const g = c.createLinearGradient(x - w, 0, x + w, 0); g.addColorStop(0, `rgb(${COLOURS[k].split(",").map((v) => Math.min(255, Math.round(v * 1.12 + 22))).join(",")})`); g.addColorStop(1, `rgb(${COLOURS[k].split(",").map((v) => Math.round(v * .62)).join(",")})`);
+			const heap = () => { c.beginPath(); c.moveTo(x - w, y); c.bezierCurveTo(x - w * .5, y - 5, x - w * .3, y - tall, x, y - tall); c.bezierCurveTo(x + w * .3, y - tall, x + w * .5, y - 5, x + w, y); c.quadraticCurveTo(x, y + 9, x - w, y); };
+			c.fillStyle = g; heap(); c.fill();
+			c.save(); heap(); c.clip();
+			for (let j = 0; j < 150; j++) dot(c, x + (rnd() - .5) * 2 * w, y + 5 - rnd() * tall, .5 + rnd() * .7, rnd() < .5 ? "rgba(255,255,255,.28)" : "rgba(0,0,0,.17)");
+			c.restore();
+		}
+		// The bursts: every one has its own rhythm, and comes back at another place in another colour
+		const bursts = Array.from({ length: clamp(Math.round(PERIM / 560), 5, 12) }, (_, i) => ({ i, v: 8 + rnd() * 5, p: rnd() * 13 }));
+		const chance = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+		return { fps: 20, draw(m, t) {
+			const base = m.globalAlpha;
+			for (const b of bursts) {
+				const turn = Math.floor((t + b.p) / b.v), q = ((t + b.p) / b.v - turn) * 1.6;
+				if (q >= 1) continue;		// a pause until the next one
+				const n = turn % 9973, k = Math.floor(chance(n, b.i) * COLOURS.length), grow = 1 - Math.pow(1 - q, 5), fade = Math.min(1, q * 14) * (1 - q * q);
+				const o = along(chance(n, b.i + 40) * PERIM, 42);
+				for (let j = 0; j < 5; j++) {
+					const a = (j / 5 + .15 * chance(n, j + 7)) * TAU, far = 17 * grow;
+					m.globalAlpha = base * fade; puff(m, j === 4 ? (k + 1) % COLOURS.length : k, o.x + Math.cos(a) * far, o.y + Math.sin(a) * far, 8 + 41 * grow);
+				}
+				m.fillStyle = `rgb(${COLOURS[k]})`;
+				for (let j = 0; j < 14; j++) {		// grains that fly further than the cloud
+					const a = chance(j, n + b.i) * TAU, far = (32 + 33 * chance(j + 50, n)) * grow, size = 1.6 + 1.8 * chance(j, 3);
+					m.fillRect(o.x + Math.cos(a) * far, o.y + Math.sin(a) * far, size, size);
+				}
+			}
+			m.globalAlpha = base;
+		} };
+	}
+
+	/* ---------- Advent: paper stars, spruce with straw hearts, and four candles in moss. options.candles = how many of them burn ---------- */
+	function makeAdvent() {
+		const c = still, rnd = seeded(1128), burning = clamp(options.candles ?? 4, 1, 4), glow = glowSprite("255,170,70", 50), starGlow = glowSprite("255,150,60", 54);
+		needles(c, rnd, 0, W, 9); needles(c, rnd, W, W + H - 40, 6); needles(c, rnd, 2 * W + H + 40, 2 * (W + H), 6);
+		// Small straw ornaments on red thread, down the sides
+		c.lineCap = "round";
+		const rows = Math.max(1, Math.round((H - 480) / 190));
+		for (let i = 0; i < rows; i++) for (const right of [false, true]) {
+			const x = right ? W - 31 : 31, y = 235 + i * 190 + (right ? 95 : 0);
+			if (y > H - 170) continue;
+			c.strokeStyle = "#c22a30"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(right ? W - 14 : 14, y - 34); c.lineTo(x, y - 17); c.stroke();
+			if (i % 2) {		// a heart of straw
+				for (const [w, col] of [[7, "#a97b2c"], [4.4, "#ecc977"]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x, y + 17); c.bezierCurveTo(x - 27, y - 2, x - 15, y - 21, x, y - 8); c.bezierCurveTo(x + 15, y - 21, x + 27, y - 2, x, y + 17); c.stroke(); }
+			} else {		// a star of straw
+				for (const [w, col] of [[4.6, "#a97b2c"], [2.8, "#ecc977"]]) for (let k = 0; k < 8; k++) placed(c, x, y, k * TAU / 8, () => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -17); c.moveTo(0, -10); c.lineTo(5, -17); c.moveTo(0, -10); c.lineTo(-5, -17); c.stroke(); });
+				dot(c, x, y, 3.8, "#c22a30");
+			}
+		}
+		// Paper stars with a lamp inside, drawn once per size: seven folded points
+		const star = (R, tint) => {
+			const g = newCanvas(2 * R + 4, 2 * R + 4), gc = g.getContext("2d"); gc.translate(R + 2, R + 2);
+			for (let i = 0; i < 7; i++) for (const s of [-1, 1]) placed(gc, 0, 0, i * TAU / 7, () => {		// a light and a dark side of every fold
+				const f = gc.createLinearGradient(0, 0, 0, -R); f.addColorStop(0, "#fff0bd"); f.addColorStop(.4, s < 0 ? tint[0] : tint[1]); f.addColorStop(1, s < 0 ? tint[1] : tint[2]);
+				gc.fillStyle = f; gc.beginPath(); gc.moveTo(0, 0); gc.lineTo(0, -R); gc.lineTo(s * Math.sin(Math.PI / 7) * R * .5, -Math.cos(Math.PI / 7) * R * .5); gc.fill();
+				gc.fillStyle = "rgba(255,246,205,.85)"; for (const k of [.42, .56, .7]) { gc.beginPath(); gc.arc(s * R * .045, -R * k, R * .026, 0, TAU); gc.fill(); }		// the holes that let light out
+			});
+			return g;
+		};
+		const RED = ["#ff7a4a", "#d8322a", "#9c1a1c"], WHITE = ["#ffe7b0", "#f6c274", "#c98a45"], stars = [];
+		const count = Math.max(3, Math.round(W / 215)), gap = W / count;
+		const pictures = [star(31, RED), star(26, WHITE)];
+		for (let i = 0; i < count; i++) stars.push({ x: (i + .5) * gap, l: i % 2 ? 40 : 48, k: i % 2, p: rnd() * TAU });
+
+		// A bed of moss along the bottom, with lingonberries and cones, and a tray with the four candles
+		const moss = (from, to, high) => { for (let x = from; x < to; x += 2.6) { const y = H - rnd() * high * (.75 + .25 * Math.sin(x * .03)); dot(c, x, y, 3 + rnd() * 5, `hsl(${84 + rnd() * 34},${26 + rnd() * 22}%,${15 + rnd() * 20}%)`); } };
+		moss(-6, W + 6, 20);
+		const candles = [], WIDE = Math.min(W * .8, 760), step = WIDE / 4;
+		for (let i = 0; i < 4; i++) {
+			// Every candle has burned a week longer than the next one
+			const x = W / 2 + (i - 1.5) * step, tall = 52 - 8 * Math.max(0, burning - i - 1), top = H - 14 - tall, w = 17;
+			c.fillStyle = "#8c6a2f"; c.beginPath(); c.ellipse(x, H - 14, 31, 7, 0, 0, TAU); c.fill(); c.fillStyle = "#d3a850"; c.beginPath(); c.ellipse(x, H - 16, 30, 6, 0, 0, TAU); c.fill();
+			const g = c.createLinearGradient(x - w, 0, x + w, 0); g.addColorStop(0, "#a99c86"); g.addColorStop(.35, "#fbf5e6"); g.addColorStop(1, "#8f8169");
+			c.fillStyle = g; c.beginPath(); c.roundRect(x - w, top, 2 * w, tall, 3); c.fill();
+			c.fillStyle = i < burning ? "#ffe3a6" : "#efe6d2"; c.beginPath(); c.ellipse(x, top + 1.5, w - 1, 3, 0, 0, TAU); c.fill();
+			c.strokeStyle = "#33271c"; c.lineWidth = 2; c.beginPath(); c.moveTo(x, top + 1); c.lineTo(x, top - 6); c.stroke();
+			c.fillStyle = "#c22a30"; c.fillRect(x - w, H - 33, 2 * w, 6); c.fillStyle = "rgba(255,190,180,.45)"; c.fillRect(x - w + 5, H - 33, 5, 6);		// a red ribbon
+			if (i < burning) candles.push({ x, y: top - 5, p: rnd() * 50 });
+		}
+		moss(-6, W + 6, 11);
+		const cone = (x, y, a) => placed(c, x, y, a, () => { for (let r = 0; r < 6; r++) for (let k = -2; k <= 2; k++) { const w = (6 - Math.abs(r - 2.2)) * 1.5; c.fillStyle = (r + k) % 2 ? "#7a5230" : "#5a3a20"; c.beginPath(); c.ellipse(k * w * .52, -r * 5, w * .42, 4, 0, 0, TAU); c.fill(); } });
+		for (let x = 40; x < W; x += 62 + rnd() * 26) {
+			if (Math.abs(((x - W / 2) / step + 10) % 1 - .5) < .17 && Math.abs(x - W / 2) < WIDE / 2 + 20) continue;		// not in front of a candle
+			if (rnd() < .4) cone(x, H - 12, (rnd() - .5) * 1.8);
+			else for (let i = 0; i < 6; i++) { const bx = x + (rnd() - .5) * 26, by = H - 11 - rnd() * 14; dot(c, bx, by, 4.6, "#c1202c"); dot(c, bx - 1.4, by - 1.4, 1.2, "rgba(255,225,220,.85)"); }
+		}
+		return { fps: 20, draw(m, t) {
+			const base = m.globalAlpha;
+			for (const s of stars) placed(m, s.x, 6, .045 * Math.sin(t * .6 + s.p), () => {
+				m.strokeStyle = "#3a2d22"; m.lineWidth = 2; m.beginPath(); m.moveTo(0, 0); m.lineTo(0, s.l - 20); m.stroke();
+				m.globalAlpha = base * (.66 + .06 * Math.sin(t * .7 + s.p)); m.drawImage(starGlow, -54, s.l - 54); m.globalAlpha = base;
+				m.drawImage(pictures[s.k], -pictures[s.k].width / 2, s.l - pictures[s.k].height / 2);
+			});
+			for (const f of candles) { m.globalAlpha = base * flicker(t, f.p) * .85; m.drawImage(glow, f.x - 50, f.y - 38); m.globalAlpha = base; flame(m, f.x, f.y, 1.25, t, f.p); }
+		} };
+	}
+
 	/* ---------- Helpers for the daily borders. They get "progress", from 0 at the start of their time to 1 at the end ---------- */
 	const smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 	// A colour from a list of [position, red, green, blue]
@@ -2003,6 +2379,10 @@ function createBorder(name, still, W, H, options = {}) {
 		fireworks: () => makeFireworks(options.country),
 		harvest: makeHarvest,
 		easter: makeEaster,
+		lunarnewyear: makeLunar,
+		holi: makeHoli,
+		diwali: makeDiwali,
+		advent: makeAdvent,
 		sunrise: () => makeSun(true),
 		dew: makeDew,
 		sunset: () => makeSun(false),

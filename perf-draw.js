@@ -3,7 +3,7 @@
 
      node perf-draw.js borders   10 seconds of every border
      node perf-draw.js mirror    goes on until it is stopped, at the speed of a mirror. Another border every 5 seconds
-     node --expose-gc perf-draw.js memory    fails if something stays in memory: 520 changes, played fast
+     node --expose-gc perf-draw.js memory    fails if something stays in memory: 20 changes to every border, played fast
 
    perf_check.json has the limits, for the author's own tool that measures the time, the processor and the memory. */
 const Calendar = require("./borders-calendar.js");

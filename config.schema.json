@@ -11,7 +11,7 @@
       "default": "auto"
     },
     "holidays": {
-      "description": "The days of one or more countries, and your own days. They go before the calendar.",
+      "description": "The days of one or more countries, holidays such as \"diwali\", and your own days. They go before the calendar.",
       "anyOf": [
         { "$ref": "#/definitions/holidays" },
         { "type": "array", "items": { "anyOf": [{ "$ref": "#/definitions/holidays" }, { "$ref": "#/definitions/line" }] } }
@@ -146,11 +146,15 @@
       "enum": [
         "aurora", "frost", "railway", "xmas", "lights", "garland", "candles", "newyear", "valentine", "clover", "blossom",
         "midsummer", "fireflies", "autumn", "halloween", "spiderweb", "weather", "flags", "fireworks", "harvest", "easter",
+        "lunarnewyear", "holi", "diwali", "advent",
         "sunrise", "dew", "sunset", "lanterns", "stars", "none"
       ]
     },
-    "holidays": {
+    "country": {
       "enum": ["canada", "denmark", "finland", "france", "norway", "sweden", "uk", "usa"]
+    },
+    "holidays": {
+      "enum": ["canada", "denmark", "finland", "france", "norway", "sweden", "uk", "usa", "advent", "diwali", "holi", "lunar-new-year"]
     },
     "growTime": {
       "description": "Seconds.",
@@ -161,7 +165,7 @@
     "day": {
       "description": "Month and day, such as \"12-24\", or a moving day plus or minus a number of days, such as \"easter-6\".",
       "type": "string",
-      "pattern": "^((0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])|(midsummer|easter|thanksgiving-canada|thanksgiving-usa)([+-]\\d+)?)$"
+      "pattern": "^((0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])|(advent|diwali|holi|lunar-new-year|midsummer|easter|thanksgiving-canada|thanksgiving-usa)([+-]\\d+)?)$"
     },
     "line": {
       "description": "One line of a calendar. Without dates it counts all year.",
@@ -173,7 +177,7 @@
         "from": { "$ref": "#/definitions/day" },
         "to": { "$ref": "#/definitions/day" },
         "dark": { "description": "Only after dark. Needs lat and lon.", "type": "boolean" },
-        "country": { "description": "For the flags and the fireworks.", "$ref": "#/definitions/holidays" }
+        "country": { "description": "For the flags and the fireworks.", "$ref": "#/definitions/country" }
       },
       "dependencies": { "from": ["to"], "to": ["from"] }
     }

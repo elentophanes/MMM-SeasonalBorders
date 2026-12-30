@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0 (2026-12-30)
+
+- Four new borders for holidays that move, which makes thirty: `advent`, `diwali`, `holi` and `lunarnewyear`. They are off until you choose them, for
+  example with `holidays: ["advent", "diwali", "holi", "lunar-new-year"]`. Without that, nothing changes, except that the demo is longer
+- Advent comes only on the four Sundays before Christmas, with one more candle each time
+- `advent`, `diwali`, `holi` and `lunar-new-year` can be used as moving days in your own calendar, such as `from: "diwali-1"`
+
 ## 1.4.0 (2026-12-27)
 
 - Fixed: `SEASONAL_BORDER_SET` with more than about 25 days in `minutes` ended at once. Any number works now

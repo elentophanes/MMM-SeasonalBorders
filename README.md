@@ -8,11 +8,13 @@ cobwebs, aurora and more. Some also follow the day: a sunrise in the morning, la
 
 ![The seasonal borders in motion, one after the other](https://raw.githubusercontent.com/elentophanes/Mirror-Modules-Media/main/demo.gif)
 
-The frost, the spiderwebs and the blossom are sped up here: on the mirror they grow in 50 seconds, and stay for an hour (the blossom for 20 minutes). All nineteen seasonal borders side by side:
+The frost, the spiderwebs and the blossom are sped up here: on the mirror they grow in 50 seconds, and stay for an hour (the blossom for 20 minutes). Nineteen seasonal borders side by side:
 
-![All nineteen seasonal borders: xmas, lights, garland, candles, newyear, frost, valentine, clover, easter, blossom, midsummer, fireflies, autumn, harvest, spiderweb, halloween, railway, aurora and weather](screenshot.png)
+![Nineteen seasonal borders: xmas, lights, garland, candles, newyear, frost, valentine, clover, easter, blossom, midsummer, fireflies, autumn, harvest, spiderweb, halloween, railway, aurora and weather](screenshot.png)
 
 [When each one shows](#calendars)
+
+Four more are for [Advent, Diwali, Holi and Lunar New Year](#advent-diwali-holi-and-lunar-new-year). They only come when you choose them.
 
 ## Through the day
 
@@ -101,7 +103,7 @@ All of them are optional.
 |---|---|---|
 | `lat`, `lon` | none | Where the mirror is. Used to know when it is dark, and which half of the world you are in. Without them there is no aurora |
 | `calendar` | `"auto"` | `"northern hemisphere"`, `"southern hemisphere"`, `"nordic"` or `"swedish"`, see below. `"auto"` chooses the hemisphere from `lat` |
-| `holidays` | `[]` | The days of a country, and your own days, see below: `"uk"` or `["usa", "canada"]` |
+| `holidays` | `[]` | The days of a country, Advent, Diwali, Holi and Lunar New Year, and your own days, see below: `"uk"` or `["usa", "diwali"]` |
 | `schedule` | none | Your own calendar, see below |
 | `trainDays` | `[]` | Days with the `railway` border and presents on the wagons, such as birthdays: `["03-07"]` is 7 March |
 | `frost` | see below | How the frost grows |
@@ -148,7 +150,8 @@ The first line that fits today is used. `trainDays` go before all of them, and t
 `swedish` is `nordic` with the holidays of Sweden.
 
 Two borders are in none of the calendars: `lights`, the same as `xmas` in warm white, and `railway`, which comes on
-`trainDays`. The flags, the fireworks, the harvest and the candles come with the holidays below.
+`trainDays`. The flags, the fireworks, the harvest, the candles, and the borders for Advent, Diwali, Holi and Lunar New Year
+come with the holidays below.
 
 "After dark" means that the sun is more than 8° below the horizon. The date is checked every minute.
 
@@ -188,6 +191,29 @@ holidays: [
 ],
 ```
 
+### Advent, Diwali, Holi and Lunar New Year
+
+These four have a border of their own, and are off until you choose them with `holidays`. You can mix them with countries:
+
+```js
+holidays: ["sweden", "advent", "diwali", "holi", "lunar-new-year"],
+```
+
+| `holidays` | Border | When |
+|---|---|---|
+| `"advent"` | `advent`: paper stars, straw ornaments and four candles, with one more burning each time | Only on the four Sundays before Christmas. On the days between, the calendar goes on |
+| `"diwali"` | `diwali`: marigold garlands, rangoli patterns and clay lamps | The day of Lakshmi Puja and the day before, as in Delhi: 28 and 29 October 2027 |
+| `"holi"` | `holi`: splashes of paint, handprints, plates of coloured powder, and clouds of colour that burst | The day of the colours and the day before, with the bonfire, as in Delhi: 21 and 22 March 2027 |
+| `"lunar-new-year"` | `lunarnewyear`: red lanterns, firecrackers, plum blossom, and a dragon that comes by | New Year's Eve and the first three days, as in China: 5 to 8 February 2027 |
+
+- When two holidays fall on the same day, the first one in the list goes first.
+- The flowers and lanterns of `lunarnewyear` can cover text or a QR code close to the edge of the screen.
+- The dates of Diwali, Holi and Lunar New Year are in the module for 2027 to 2036. In other years these three don't come.
+- Diwali and Holi can be a day earlier or later where you live, and Lunar New Year in Korea or Vietnam. For other days, use a line of your own:
+  `{ border: "diwali", from: "10-30", to: "10-31" }`.
+
+Do you celebrate one of these, and is something not right? Please open an [issue](https://github.com/elentophanes/MMM-SeasonalBorders/issues).
+
 ### Flags and fireworks
 
 These two borders look different for every `country`:
@@ -222,8 +248,8 @@ schedule: [
 ```
 
 It replaces the whole built-in calendar, but not the `holidays`. Put short periods above long ones that cover the same
-days. The days that move are `easter`, `midsummer` (the Swedish Midsummer Eve), `thanksgiving-usa` and
-`thanksgiving-canada`, with or without a number of days before or after.
+days. The days that move are `easter`, `midsummer` (the Swedish Midsummer Eve), `thanksgiving-usa`, `thanksgiving-canada`,
+`advent` (the first Sunday), `diwali`, `holi` and `lunar-new-year`, with or without a number of days before or after.
 
 ## Daily borders
 

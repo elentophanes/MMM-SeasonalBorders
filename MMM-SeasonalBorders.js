@@ -78,7 +78,7 @@ Module.register("MMM-SeasonalBorders", {
 		});
 	},
 
-	// The setting "holidays" as lines of a calendar. A text is a country, and anything else is a line already
+	// The setting "holidays" as lines of a calendar. A text is a country or a holiday, and anything else is a line already
 	holidayLines () {
 		const { holidays } = BordersCalendar;
 		return [this.config.holidays ?? []].flat().flatMap((item) => {
@@ -219,8 +219,9 @@ Module.register("MMM-SeasonalBorders", {
 			wanted.start = this.override.start;
 			wanted.end = this.override.end;
 		}
+		if (wanted.border === "advent") wanted.candles = BordersCalendar.adventCandles(this.now());
 		// Presents only make a difference to the train. The same daily border can come again with other times
-		if (this.shown?.border === wanted.border && this.shown.country === wanted.country && this.shown.start === wanted.start && (wanted.border !== "railway" || this.shown.presents === wanted.presents)) {
+		if (this.shown?.border === wanted.border && this.shown.country === wanted.country && this.shown.start === wanted.start && this.shown.candles === wanted.candles && (wanted.border !== "railway" || this.shown.presents === wanted.presents)) {
 			this.showLabel();	// the demo may have started or stopped on this same border
 			return;
 		}
@@ -285,7 +286,7 @@ Module.register("MMM-SeasonalBorders", {
 				settings.demo = { hold: time * 0.15, thaw: Math.min(10, time * 0.35) };
 			}
 		}
-		this.painter = createBorder(this.shown.border, this.still.getContext("2d"), width, height, { frost, spiderweb, blossom, country: this.shown.country });
+		this.painter = createBorder(this.shown.border, this.still.getContext("2d"), width, height, { frost, spiderweb, blossom, country: this.shown.country, candles: this.shown.candles });
 		this.wrapper.style.opacity = this.config.brightness;
 		this.play();
 	},

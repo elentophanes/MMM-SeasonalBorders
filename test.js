@@ -68,6 +68,14 @@ test("the moving days", () => {
 	check("easter", { 2024: 331, 2025: 420, 2026: 405, 2027: 328, 2028: 416, 2038: 425, 2285: 322 });	// the last two are the latest and the earliest there can be
 	check("thanksgiving-usa", { 2024: 1128, 2026: 1126, 2027: 1125, 2028: 1123, 2029: 1122 });
 	check("thanksgiving-canada", { 2024: 1014, 2026: 1012, 2027: 1011, 2028: 1009, 2029: 1008 });
+	check("advent", { 2023: 1203, 2026: 1129, 2027: 1128, 2028: 1203, 2033: 1127 });	// 2023 and 2033: the latest and the earliest there can be
+	check("lunar-new-year", { 2027: 206, 2028: 126, 2030: 203, 2034: 219, 2036: 128 });
+	check("holi", { 2027: 322, 2029: 301, 2032: 327, 2036: 312 });
+	assert.equal(Calendar.parseDay("holi-1", 2029), 228);	// into the month before
+	assert.equal(Calendar.parseDay("holi-1", 2032), 326);
+	check("diwali", { 2027: 1029, 2028: 1017, 2031: 1114, 2036: 1018 });
+	assert.equal(Calendar.parseDay("diwali-1", 2027), 1028);
+	assert.equal(Calendar.parseDay("lunar-new-year+2", 2033), 202);	// into the next month
 	assert.equal(Calendar.parseDay("easter-6", 2027), 322);
 	assert.equal(Calendar.parseDay("easter+4", 2027), 401);
 	assert.equal(Calendar.parseDay("thanksgiving-usa-6", 2027), 1119);
@@ -86,7 +94,11 @@ test("the holidays of every country, at the first and last day", () => {
 		norway: [[5, 16, "weather"], [5, 17, "flags"], [5, 18, "weather"], [6, 18, "weather"], [6, 19, "midsummer"], [6, 25, "midsummer"], [6, 26, "weather"], [12, 12, "garland"], [12, 13, "candles"], [12, 14, "xmas"]],
 		sweden: [[6, 5, "weather"], [6, 6, "flags"], [6, 7, "weather"], [6, 21, "midsummer"], [6, 27, "midsummer"], [12, 13, "candles"]],
 		uk: [[11, 4, "autumn"], [11, 5, "autumn"], [11, 6, "autumn"]],	// only fireworks, after dark
-		usa: [[7, 3, "fireflies"], [7, 4, "flags"], [7, 5, "fireflies"], [11, 18, "autumn"], [11, 19, "harvest"], [11, 25, "harvest"], [11, 26, "autumn"]]
+		usa: [[7, 3, "fireflies"], [7, 4, "flags"], [7, 5, "fireflies"], [11, 18, "autumn"], [11, 19, "harvest"], [11, 25, "harvest"], [11, 26, "autumn"]],
+		advent: [[11, 27, "autumn"], [11, 28, "advent"], [11, 29, "autumn"], [12, 4, "garland"], [12, 5, "advent"], [12, 6, "garland"], [12, 12, "advent"], [12, 13, "garland"], [12, 18, "xmas"], [12, 19, "advent"], [12, 20, "xmas"], [12, 26, "xmas"]],
+		diwali: [[10, 27, "halloween"], [10, 28, "diwali"], [10, 29, "diwali"], [10, 30, "halloween"]],
+		holi: [[3, 20, "weather"], [3, 21, "holi"], [3, 22, "holi"], [3, 23, "easter"]],	// it goes before the week of Easter
+		"lunar-new-year": [[2, 4, "frost"], [2, 5, "lunarnewyear"], [2, 8, "lunarnewyear"], [2, 9, "frost"]]
 	};
 	assert.deepEqual(Object.keys(days), Object.keys(Calendar.holidays));
 	for (const [country, list] of Object.entries(days)) {
@@ -97,6 +109,38 @@ test("the holidays of every country, at the first and last day", () => {
 			assert.equal(found.country, border === "flags" ? country : undefined);
 		}
 	}
+});
+
+test("the days that follow the moon are close to a new moon, or a full moon for Holi, and unknown after the list", () => {
+	for (const [name, days] of Object.entries(Calendar.moonDays)) {
+		assert.deepEqual(Object.keys(days), ["2027", "2028", "2029", "2030", "2031", "2032", "2033", "2034", "2035", "2036"]);
+		assert.ok(days[Calendar.sampleYear]);
+		for (const [year, text] of Object.entries(days)) {
+			const phase = Calendar.moonPhase(new Date(`${year}-${text}T12:00:00Z`));
+			const off = name === "holi" ? Math.abs(phase - 0.5) : Math.min(phase, 1 - phase);
+			assert.ok(off * 29.53 < 2, `${name} ${year}: ${phase}`);	// moonPhase() is right to within a day, and Diwali can be the evening before
+		}
+		const late = { ...settings("northern hemisphere"), schedule: [...Calendar.holidays[name], { border: "weather" }] };
+		assert.equal(Calendar.parseDay(name, 2037), null);
+		for (const day = new Date(2037, 0, 1, 12); day.getFullYear() < 2038; day.setDate(day.getDate() + 1)) assert.equal(Calendar.pick(day, late).border, "weather");
+		// One day unknown, in a line that ends on a fixed day
+		assert.equal(Calendar.fits({ from: name, to: "12-31" }, new Date(2037, 11, 1)), false);
+		assert.equal(Calendar.fits({ from: "01-01", to: name }, new Date(2037, 0, 5)), false);
+	}
+});
+
+test("Advent: four Sundays in every year, never after Christmas Eve, with one candle more each time", () => {
+	const calendar = withHolidays("advent", "nordic");
+	for (let year = 2026; year < 2060; year++) {
+		const found = [];
+		for (const day = new Date(year, 10, 1, 12); day.getFullYear() === year; day.setDate(day.getDate() + 1)) {
+			if (Calendar.pick(day, calendar).border === "advent") found.push([day.getDay(), Calendar.dayNumber(day), Calendar.adventCandles(day)]);
+		}
+		assert.deepEqual(found.map(([weekday,, candles]) => [weekday, candles]), [[0, 1], [0, 2], [0, 3], [0, 4]], String(year));
+		assert.ok(found[0][1] >= 1127 && found[3][1] >= 1218 && found[3][1] <= 1224, String(year));
+	}
+	const candles = (...date) => Calendar.adventCandles(new Date(...date));
+	assert.deepEqual([candles(2027, 10, 28, 0, 0), candles(2027, 11, 4, 23, 59), candles(2027, 11, 5, 0, 0), candles(2027, 11, 31), candles(2027, 6, 1)], [1, 1, 2, 4, 4]);
 });
 
 test("fireworks after dark, with the flags or the season before it", () => {

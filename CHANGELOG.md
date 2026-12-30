@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.5.0 (2026-12-30)
+## 1.5.0 (2026-12-31)
 
 - Four new borders for holidays that move, which makes thirty: `advent`, `diwali`, `holi` and `lunarnewyear`. They are off until you choose them, for
   example with `holidays: ["advent", "diwali", "holi", "lunar-new-year"]`. Without that, nothing changes, except that the demo is longer

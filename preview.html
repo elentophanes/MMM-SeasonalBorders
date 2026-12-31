@@ -15,13 +15,25 @@
 <link rel="stylesheet" href="MMM-SeasonalBorders.css">
 <style>
 	html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #999; font: 18px sans-serif; }
-	#panel { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; }
+	/* Below the sample text and inside the border. The auto margins centre it, and unlike justify-content they keep the top in reach when it scrolls */
+	#panel { position: absolute; inset: 96px 75px min(110px, 15vh); overflow: auto; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+	#panel > :first-child { margin-top: auto; }
+	#panel > :last-child { margin-bottom: auto; }
 	#help { max-width: 520px; text-align: center; line-height: 1.4; }
-	#buttons { display: grid; grid-template-columns: max-content 1fr; gap: 14px 12px; max-width: min(780px, 100vw - 150px); }
+	#buttons { display: grid; grid-template-columns: max-content 1fr; gap: 14px 12px; max-width: 780px; }
 	#buttons span { padding-top: 7px; text-align: right; }
 	#buttons div { display: flex; flex-wrap: wrap; gap: 8px; }
 	button, select { font: inherit; color: #ddd; background: #222; border: 1px solid #555; border-radius: 6px; padding: 6px 12px; }
 	.sample { position: absolute; top: 62px; left: 60px; }
+	/* A low window, such as on a laptop */
+	@media (max-height: 880px) {
+		#panel { gap: 8px; font-size: 15px; }
+		#help { max-width: 720px; }
+		#buttons { gap: 8px 12px; }
+		#buttons span { padding-top: 4px; }
+		#buttons div { gap: 6px; }
+		button, select { padding: 3px 10px; }
+	}
 </style>
 </head>
 <body>

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Preview page: the text no longer overlaps in a low window, and all buttons can be reached there. Nothing changes on the mirror
+
 ## 1.5.0 (2026-12-31)
 
 - Four new borders for holidays that move, which makes thirty: `advent`, `diwali`, `holi` and `lunarnewyear`. They are off until you choose them, for

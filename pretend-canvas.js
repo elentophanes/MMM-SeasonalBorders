@@ -38,12 +38,21 @@ const properties = {	// the value at the start, and what is allowed
 	lineJoin: ["miter", oneOf("miter", "round", "bevel")],
 	globalAlpha: [1, (value) => value >= 0 && value <= 1],
 	globalCompositeOperation: ["source-over", oneOf("source-over", "source-atop", "destination-over", "destination-out", "destination-in", "lighter", "multiply", "screen")],
+	font: ["10px sans-serif", (value) => (/^(\d+\.?\d*|\.\d+)px \S/).test(value) && parseFloat(value) > 0],
+	textAlign: ["start", oneOf("start", "end", "left", "right", "center")],
+	textBaseline: ["alphabetic", oneOf("top", "hanging", "middle", "alphabetic", "ideographic", "bottom")],
 	imageSmoothingQuality: ["low", oneOf("low", "medium", "high")]
 };
 
 class Context {
 	constructor (canvas) {
-		Object.assign(this, { canvas, painted: 0, mayCopyNothing: false, saved: [], matrix: [1, 0, 0, 1, 0, 0] });
+		Object.assign(this, { canvas, painted: 0, wiped: 0, mayCopyNothing: false });
+		this.reset();
+	}
+
+	// As in a browser, where a new size of the canvas also takes away the scale, the clipping and the colours. The counters go on
+	reset () {
+		Object.assign(this, { isClipped: false, saved: [], matrix: [1, 0, 0, 1, 0, 0] });
 		for (const [name, [value]] of Object.entries(properties)) this[name] = value;
 	}
 
@@ -53,7 +62,7 @@ class Context {
 	}
 
 	save () {
-		this.saved.push(Object.fromEntries([...Object.keys(properties), "matrix"].map((name) => [name, this[name]])));
+		this.saved.push(Object.fromEntries([...Object.keys(properties), "matrix", "isClipped"].map((name) => [name, this[name]])));
 	}
 
 	restore () {
@@ -77,7 +86,7 @@ class Context {
 	}
 
 	fill (...values) { this.pathOrRule("fill", values); this.painted++; }
-	clip (...values) { this.pathOrRule("clip", values); }
+	clip (...values) { this.pathOrRule("clip", values); this.isClipped = true; }
 	stroke (...values) { this.pathOrRule("stroke", values); this.painted++; }
 
 	createLinearGradient (...values) { numbers("createLinearGradient", values, 4); return new Gradient(); }
@@ -98,9 +107,26 @@ class Context {
 		this.painted++;
 	}
 
+	// Does this clearRect() reach every corner of the canvas? A pixel of slack, for the rounding of the size
+	wipesAll (x, y, width, height) {
+		const [a, b, c, d, e, f] = this.matrix;
+		return !this.isClipped && b === 0 && c === 0 && a * x + e <= 0 && d * y + f <= 0 && a * (x + width) + e >= this.canvas.width - 1 && d * (y + height) + f >= this.canvas.height - 1;
+	}
+
+	measureText (value) { return { width: String(value).length * parseFloat(this.font) / 2 }; }	// about right for letters
+	fillText (value, ...values) {
+		if (typeof value !== "string" || !value) fail(`fillText(${value})`);
+		numbers("fillText", values, 2);
+		this.painted++;
+	}
+
 	drawImage (image, ...values) {
 		numbers("drawImage", values, 2);
 		if (![2, 4, 8].includes(values.length)) fail(`drawImage() with ${values.length} numbers`);
+		if (image?.naturalWidth > 0 && image.naturalHeight > 0) {	// a picture from a file, which the test makes up
+			this.painted++;
+			return;
+		}
 		if (!image?.getContext) fail(`drawImage(${image})`);
 		if (!(image.width >= 1 && image.height >= 1)) fail(`drawImage() of a canvas without a size, ${image.width} x ${image.height}`);
 		if (!this.mayCopyNothing && !image.getContext("2d").painted) fail("drawImage() of a canvas on which nothing is drawn");
@@ -115,6 +141,7 @@ for (const [name, [count, ...radii]] of Object.entries(simple)) {
 		numbers(name, values, count);
 		for (const i of radii) if (values[i] < 0) fail(`${name}() with a radius below 0: ${values.join(", ")}`);
 		if (name === "fillRect" || name === "strokeRect") this.painted++;
+		if (name === "clearRect" && this.wipesAll(...values)) this.wiped++;
 	};
 }
 
@@ -142,7 +169,12 @@ function element (tag, list) {
 	if (tag !== "canvas") return it;
 	let context = null;
 	list.push(it);
-	return Object.assign(it, { width: 300, height: 150, getContext (kind) {
+	const size = { width: 300, height: 150 };
+	for (const name of Object.keys(size)) Object.defineProperty(it, name, { enumerable: true, get: () => size[name], set (value) {
+		size[name] = value;
+		context?.reset();
+	} });
+	return Object.assign(it, { getContext (kind) {
 		if (kind !== "2d") fail(`getContext("${kind}")`);
 		return context ??= new Proxy(new Context(it), watch);
 	} });

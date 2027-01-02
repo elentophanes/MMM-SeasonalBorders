@@ -311,11 +311,9 @@ Module.register("MMM-SeasonalBorders", {
 			this.clock += Math.min(Math.max(now - this.last, 0) / 1000, 0.5);
 			this.last = now;
 			const { width, height } = this.size;
-			const band = 110;	// nothing is drawn further from the edge, so only this part needs clearing
-			this.context.clearRect(0, 0, width, band);
-			this.context.clearRect(0, height - band, width, band);
-			this.context.clearRect(0, band, band, height - 2 * band);
-			this.context.clearRect(width - band, band, band, height - 2 * band);
+			// Wipe everything, also the middle, where a border never draws. A fault in the graphics can make the canvas black,
+			// and with only the edges wiped, the middle stayed black: a large box in front of all modules
+			this.context.clearRect(0, 0, width, height);
 			this.painter.draw(this.context, this.clock, {
 				temperature: this.temperature,
 				presents: this.playing.presents,

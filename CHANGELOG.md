@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.5.1 (not released yet)
 
+- Fixed: after a fault in the graphics, a large black box could stay in front of all modules until the next border or a restart. Seen once, on a
+  Raspberry Pi 4, with the same code in MMM-Ambience. The moving layer is now wiped completely for every picture, so a fault like that is gone with
+  the next one
 - Preview page: the text no longer overlaps in a low window, and all buttons can be reached there. Nothing changes on the mirror
 
 ## 1.5.0 (2026-12-31)

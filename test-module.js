@@ -163,6 +163,26 @@ test("the module draws every border, also after another size", () => {
 	assert.deepEqual(page.log.error, []);
 });
 
+// A fault in the graphics can leave a canvas black. It has to be gone with the next picture, and not stay in the middle
+test("the moving layer is wiped completely for every picture", () => {
+	for (const [renderScale, size] of [[0.75, [1080, 1920]], [1, [1920, 1080]], [0.25, [801, 481]]]) {
+		const page = start({ renderScale }, { ...clover, size });
+		for (const border of Calendar.names.filter((name) => name !== "none")) {
+			page.send("SEASONAL_BORDER_SET", { border });
+			page.wait(2 * second);
+			const { module } = page, { context, painter } = module, { draw } = painter, before = context.wiped;
+			let pictures = 0;
+			painter.draw = (...values) => {
+				pictures++;
+				draw.apply(painter, values);
+			};
+			page.wait(second);
+			assert.ok(pictures > 0, border);
+			assert.equal(context.wiped - before, pictures, `${border}, ${size}, ${renderScale}`);
+		}
+	}
+});
+
 test("nothing is drawn while the module is hidden", () => {
 	const page = start({ border: "xmas" }, clover);
 	page.wait(5 * second);

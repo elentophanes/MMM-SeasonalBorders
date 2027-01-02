@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.5.1 (not released yet)
+## 1.5.1 (2027-01-02)
 
 - Fixed: after a fault in the graphics, a large black box could stay in front of all modules until the next border or a restart. Seen once, on a
   Raspberry Pi 4, with the same code in MMM-Ambience. The moving layer is now wiped completely for every picture, so a fault like that is gone with
